@@ -1,0 +1,2522 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>hAppy Apiario</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .grid-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .grid-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 9999px; }
+    .grid-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .drag-over { border-color: #d97706 !important; background-color: #fef3c7 !important; transform: scale(1.02); }
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-anim { animation: fadeInScale 0.18s ease-out forwards; }
+    @keyframes pulseBorder {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.55); }
+      50% { box-shadow: 0 0 0 6px rgba(217, 119, 6, 0.2); }
+    }
+    .moving-source { animation: pulseBorder 1.3s infinite; border-color: #d97706 !important; }
+    @keyframes searchPulse {
+      0%, 100% { box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.85), 0 8px 20px -4px rgba(245, 158, 11, 0.45); }
+      50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0.3), 0 8px 24px -4px rgba(245, 158, 11, 0.25); }
+    }
+    .search-match { animation: searchPulse 1.4s infinite; border-color: #f59e0b !important; background-color: #fffbeb !important; z-index: 5; position: relative; }
+    .search-dimmed { opacity: 0.32; filter: grayscale(0.4); }
+    .search-dimmed:hover { opacity: 0.85; filter: none; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-2.5">
+          <div id="admin-secret-trigger" onclick="handleSecretAdminTap()" class="w-9 h-9 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center shadow-inner shrink-0 font-black text-lg select-none cursor-pointer active:scale-95 transition">
+            🐝
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-black tracking-tight leading-none text-white">hAppy Apiario</h1>
+            <p id="header-subtitle" class="text-[11px] text-amber-300 font-semibold mt-0.5">Dashboard &amp; Mappe Apiari</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btn-export-backup" type="button" onclick="exportFullBackup()" class="hidden px-3 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/50 text-amber-300 text-xs font-extrabold transition">
+            💾 Esporta Backup
+          </button>
+          <label id="btn-import-backup" class="hidden px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-300 text-xs font-extrabold cursor-pointer transition">
+            📂 Importa Backup
+            <input id="input-import-backup" type="file" accept=".json,application/json" onchange="importFullBackup(event)" class="hidden" />
+          </label>
+          <button id="btn-lock-admin" type="button" onclick="lockAdmin()" class="hidden px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold transition">
+            🔓 Admin ON
+          </button>
+        </div>
+      </div>
+
+      <!-- NAVIGAZIONE -->
+      <nav class="flex gap-2 mt-3 flex-wrap">
+        <button id="tab-btn-dashboard" type="button" onclick="switchTab('dashboard')" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs font-black bg-amber-400 text-slate-950 transition">
+          Dashboard
+        </button>
+        <button id="tab-btn-arnie" type="button" onclick="switchTab('arnie')" class="hidden tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+          Arnie
+        </button>
+        <button id="tab-btn-mappe" type="button" onclick="switchTab('mappe')" class="tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+          Mappe
+        </button>
+        <button id="tab-btn-report" type="button" onclick="switchTab('report')" class="hidden tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+          Report
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- BANNER MODALITÀ SPOSTA / SCAMBIA -->
+  <div id="move-mode-banner" class="hidden bg-amber-600 text-white sticky top-[104px] z-20 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-sm font-extrabold">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-white animate-ping"></span>
+        <span id="move-mode-text">Seleziona la cella di destinazione...</span>
+      </div>
+      <button id="btn-cancel-move" type="button" class="px-3 py-1 rounded-lg bg-slate-900/30 hover:bg-slate-900/50 text-xs font-extrabold border border-white/40 transition">
+        Annulla
+      </button>
+    </div>
+  </div>
+
+  <!-- CONTENUTO PRINCIPALE -->
+  <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1 space-y-5">
+
+    <!-- SEZIONE DASHBOARD -->
+    <section id="tab-dashboard" class="space-y-4">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-bold text-slate-500 uppercase">Totale Arnie</p>
+          <p id="kpi-total-arnie" class="text-2xl font-black text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-bold text-slate-500 uppercase">Apiari</p>
+          <p id="kpi-total-apiari" class="text-2xl font-black text-slate-900 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-bold text-amber-600 uppercase">Regine Ingabbiate</p>
+          <p id="kpi-total-caged" class="text-2xl font-black text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-[11px] font-bold text-emerald-600 uppercase">Produzione (kg)</p>
+          <p id="kpi-total-kg" class="text-2xl font-black text-emerald-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <h2 class="text-sm font-black text-slate-800 mb-3">Ripartizione per Tipologia</h2>
+          <div id="dash-types" class="space-y-2"></div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <h2 class="text-sm font-black text-slate-800 mb-3">Riepilogo per Apiario</h2>
+          <div id="dash-apiari" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <h2 class="text-sm font-black text-slate-800 mb-3">Avvisi Sgabbio Regine</h2>
+        <div id="dash-alerts" class="space-y-2 text-xs text-slate-600"></div>
+      </div>
+    </section>
+
+    <!-- SEZIONE ARNIE -->
+    <section id="tab-arnie" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="arnie-apiario-filter" onchange="setApiarioFilter(this.value)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-900 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <option value="all">Tutti gli apiari</option>
+          </select>
+          <button type="button" onclick="setArniaFilter('all')" class="arnie-filter-btn px-3 py-1.5 rounded-xl text-xs font-black bg-slate-900 text-white">Tutte</button>
+          <button type="button" onclick="setArniaFilter('STD')" class="arnie-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-800">STD</button>
+          <button type="button" onclick="setArniaFilter('CUB')" class="arnie-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-100 text-sky-900">CUB</button>
+          <button type="button" onclick="setArniaFilter('SC')" class="arnie-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-100 text-amber-950">SC</button>
+        </div>
+        <div class="flex items-center gap-2 flex-1 min-w-[200px] max-w-xs">
+          <div class="relative flex-1">
+            <input id="arnie-search-input" type="text" oninput="setArnieSearch(this.value)" placeholder="Cerca numero arnia, nota o F1-P02..."
+              class="w-full pl-3 pr-8 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white transition" />
+            <button id="arnie-search-clear" type="button" onclick="clearArnieSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 font-black text-sm leading-none">&times;</button>
+          </div>
+          <span id="arnie-count" class="text-xs font-bold text-slate-500 whitespace-nowrap">0 arnie</span>
+        </div>
+      </div>
+      <div id="arnie-list" class="space-y-4"></div>
+    </section>
+
+    <!-- SEZIONE MAPPE -->
+    <section id="tab-mappe" class="hidden space-y-4">
+      <div class="bg-slate-900 text-white rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-sm">
+        <div class="flex items-center bg-slate-800 rounded-xl p-1 border border-slate-700 flex-1 sm:flex-initial">
+          <span class="pl-2 pr-1 text-slate-400 text-xs font-bold uppercase hidden md:inline">Sito:</span>
+          <select id="site-select" class="bg-slate-800 text-white text-sm font-bold rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400 flex-1 min-w-[160px]"></select>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btn-new-site" type="button" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 text-xs sm:text-sm font-extrabold transition shadow-sm flex items-center gap-1.5 shrink-0">
+            <span>+</span> Nuova Postazione
+          </button>
+          <button id="btn-import-table" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-extrabold transition shadow-sm flex items-center gap-1.5 shrink-0">
+            Importa
+          </button>
+          <button id="btn-export-desktop" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs sm:text-sm font-bold border border-slate-700 transition flex items-center gap-1.5 shrink-0">
+            Esporta JSON
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-300 p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex-1">
+          <label for="facing-input" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">
+            Orientamento di riferimento (bussola visiva)
+          </label>
+          <input id="facing-input" type="text" placeholder="Es: Vista dalla strada — volo verso Sud"
+            class="w-full px-3 py-2 rounded-xl bg-amber-50 border-2 border-amber-300 text-slate-950 font-bold text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition" />
+        </div>
+
+        <div class="flex flex-wrap items-end gap-2 sm:gap-3">
+          <div class="flex items-center gap-2 bg-slate-100 border border-slate-300 rounded-xl px-3 py-1.5">
+            <div>
+              <label for="rows-input" class="block text-[10px] font-extrabold uppercase text-slate-600">File</label>
+              <input id="rows-input" type="number" min="1" max="15" value="1"
+                class="w-12 text-center font-extrabold text-base bg-white border border-slate-300 rounded-lg py-0.5 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <span class="text-slate-500 font-bold text-lg mt-3">×</span>
+            <div>
+              <label for="cols-input" class="block text-[10px] font-extrabold uppercase text-slate-600">Posti</label>
+              <input id="cols-input" type="number" min="1" max="60" value="10"
+                class="w-12 text-center font-extrabold text-base bg-white border border-slate-300 rounded-lg py-0.5 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <button id="btn-apply-size" type="button" class="mt-3 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition">
+              Applica
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div class="px-3 py-1.5 rounded-xl bg-emerald-50 border-2 border-emerald-300 text-center">
+              <div id="stat-occupied" class="text-base font-extrabold text-emerald-800 leading-tight">0</div>
+              <div class="text-[10px] font-extrabold uppercase text-emerald-700">Posizionate</div>
+            </div>
+            <div class="px-3 py-1.5 rounded-xl bg-slate-100 border-2 border-slate-300 text-center">
+              <div id="stat-empty" class="text-base font-extrabold text-slate-800 leading-tight">0</div>
+              <div class="text-[10px] font-extrabold uppercase text-slate-600">Libere</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-300 p-3 sm:p-4 flex flex-col gap-2.5">
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <svg class="w-5 h-5 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"/>
+            </svg>
+            <input id="search-input" type="text" autocomplete="off"
+              placeholder="Cerca arnia, posizione (es. F1-P03, P05), regina o nota..."
+              class="w-full pl-11 pr-11 py-3 rounded-xl bg-slate-50 border-2 border-slate-300 text-slate-950 font-bold text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 focus:bg-white transition" />
+            <button id="btn-clear-search" type="button" title="Pulisci ricerca"
+              class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-lg flex items-center justify-center transition">
+              &times;
+            </button>
+          </div>
+        </div>
+        <div id="search-summary" class="hidden flex flex-wrap items-center gap-2 text-xs font-extrabold"></div>
+      </div>
+
+      <div class="w-full bg-white rounded-2xl shadow-sm border border-slate-300 overflow-hidden flex flex-col">
+        <div class="bg-amber-200 border-b border-amber-300 px-3 sm:px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-950 bg-amber-400 px-2 py-0.5 rounded-md shrink-0">
+              ▲ Fronte
+            </span>
+            <span id="facing-display" class="text-xs sm:text-sm font-extrabold text-slate-950 truncate">
+              Vista dalla strada — volo verso Sud
+            </span>
+          </div>
+          <div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">
+            <div class="inline-flex rounded-lg bg-white p-0.5 border border-amber-400 shadow-sm">
+              <button type="button" id="btn-view-grid" class="px-3 py-1 rounded-md text-xs font-extrabold transition">Griglia</button>
+              <button type="button" id="btn-view-strip" class="px-3 py-1 rounded-md text-xs font-extrabold transition">Striscia</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 sm:p-4 overflow-x-auto grid-scroll">
+          <div id="apiary-grid"></div>
+          <div id="append-slot-bar" class="hidden mt-3">
+            <button type="button" id="btn-append-slot" class="w-full py-3.5 rounded-2xl border-2 border-dashed border-amber-500 bg-amber-50 hover:bg-amber-100 active:scale-[0.99] text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 transition">
+              <span class="text-xl leading-none">+</span> Aggiungi posto in fondo alla fila
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border-t border-slate-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 font-medium">
+          <span><strong>Consiglio:</strong> tocca un'arnia e premi <em>Sposta / Scambia</em> per muoverla facilmente su smartphone.</span>
+          <button id="btn-reset-site" type="button" class="hidden text-rose-700 hover:text-rose-800 font-extrabold hover:underline">
+            Svuota postazione
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEZIONE REPORT -->
+    <section id="tab-report" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-base font-black text-slate-900">Importa Report Visite in Campo</h2>
+            <p class="text-xs text-slate-500 font-medium mt-0.5">Carica o incolla tabelle derivate da registrazioni audio (CSV / Markdown). Il sistema verifica che ogni arnia esista nell'apiario selezionato.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="cursor-pointer px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-extrabold transition">
+              Sfoglia file (.csv, .md, .txt)
+              <input id="report-file-input" type="file" accept=".csv,.md,.txt,.tsv" class="hidden" onchange="loadReportFile(event)" />
+            </label>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-3">
+          <div>
+            <label for="report-site-select" class="block text-[11px] font-extrabold uppercase text-slate-600 mb-1">Apiario di riferimento</label>
+            <select id="report-site-select" onchange="analyzeReportInput()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"></select>
+            <p id="report-site-info" class="text-[10px] font-bold text-slate-400 mt-1"></p>
+          </div>
+          <div>
+            <label for="report-date-input" class="block text-[11px] font-extrabold uppercase text-slate-600 mb-1">Data default</label>
+            <input id="report-date-input" type="date" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+          <div>
+            <label for="report-operator-input" class="block text-[11px] font-extrabold uppercase text-slate-600 mb-1">Operatore default</label>
+            <input id="report-operator-input" type="text" placeholder="Es: Massimiliano" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400" />
+          </div>
+        </div>
+
+        <textarea id="report-raw-input" rows="7" oninput="analyzeReportInput()" placeholder="Incolla qui la tabella CSV o Markdown (es: data,apiario,operatore,tipo_operazione,fila,postazione,codice_arnia,tipologia,descrizione_tipologia,note)..."
+          class="w-full p-3 rounded-xl bg-slate-950 text-emerald-300 font-mono text-xs leading-relaxed border border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400 resize-y"></textarea>
+
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div id="report-verify-badges" class="flex flex-wrap items-center gap-2 text-xs font-bold"></div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="analyzeReportInput()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition">
+              Verifica discrepanze
+            </button>
+            <button type="button" onclick="applyReportToHives()" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition shadow-sm">
+              Applica alle schede arnia
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div id="report-preview-card" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <h3 class="text-xs font-black uppercase text-slate-700">Anteprima controllo coerenza</h3>
+          <span id="report-preview-summary" class="text-[11px] font-bold text-slate-500"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-900 text-amber-300 text-[10px] uppercase tracking-wider">
+                <th class="px-3 py-2">Riga #</th>
+                <th class="px-3 py-2">Stato</th>
+                <th class="px-3 py-2">Data</th>
+                <th class="px-3 py-2">Codice / N° arnia</th>
+                <th class="px-3 py-2">Operazione</th>
+                <th class="px-3 py-2">Note</th>
+              </tr>
+            </thead>
+            <tbody id="report-preview-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- MODALE IMPUTA A ARNIA ESISTENTE -->
+      <div id="modal-impute-hive" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="modal-anim bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-md overflow-hidden">
+          <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+            <div>
+              <span id="impute-modal-meta" class="text-[11px] font-bold text-amber-400"></span>
+              <h3 class="text-base font-black leading-tight">Imputa dati ad arnia esistente</h3>
+            </div>
+            <button type="button" onclick="closeImputeModal()" class="text-slate-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
+          </div>
+          <div class="p-5 space-y-3">
+            <p id="impute-source-info" class="text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3"></p>
+            <div>
+              <label for="impute-target-select" class="block text-[11px] font-extrabold uppercase text-slate-600 mb-1">Seleziona arnia / portasciami in mappa</label>
+              <select id="impute-target-select" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 bg-white text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"></select>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" onclick="closeImputeModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">Annulla</button>
+              <button type="button" onclick="confirmImputeRow()" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black">Imputa dati</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="report-batches-card" class="hidden bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-black text-slate-800">Storico Tabelle Importate</h3>
+          <span id="report-batches-count" class="text-[11px] font-bold text-slate-500">0 tabelle</span>
+        </div>
+        <div id="report-batches-list" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- TOAST -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xl border border-slate-700"></div>
+
+  <!-- MODALE PIN ADMIN -->
+  <div id="modal-admin-pin" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xs overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-sm font-black">Accesso riservato</h3>
+        <button type="button" onclick="closeAdminPinModal()" class="text-slate-300 hover:text-white text-xl font-bold leading-none">&times;</button>
+      </div>
+      <form onsubmit="submitAdminPin(event)" class="p-5 space-y-3">
+        <div>
+          <label for="admin-pin-input" class="block text-[11px] font-bold text-slate-600 mb-1">Codice PIN</label>
+          <input id="admin-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-center text-lg font-black tracking-[0.4em] focus:outline-none focus:ring-2 focus:ring-amber-400">
+        </div>
+        <div class="flex gap-2">
+          <button type="submit" class="flex-1 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black">Sblocca</button>
+          <button type="button" onclick="closeAdminPinModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">Annulla</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE CELLA -->
+  <div id="cell-modal" class="hidden fixed inset-0 z-40 bg-slate-900/65 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4">
+    <div class="modal-anim bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-md overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <span id="modal-coord" class="text-xs font-extrabold uppercase tracking-wider text-amber-400">F1-P01</span>
+          <h3 id="modal-title" class="text-lg font-extrabold leading-tight">Gestisci Posto</h3>
+        </div>
+        <button id="btn-close-modal" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-xl font-bold">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto flex flex-col gap-4">
+        <form id="hive-form" class="flex flex-col gap-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="form-hive-id" class="block text-xs font-extrabold uppercase text-slate-700 mb-1">Codice Arnia</label>
+              <input id="form-hive-id" type="text" required placeholder="ARN-014"
+                class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-extrabold uppercase focus:outline-none focus:ring-2 focus:ring-amber-500" />
+            </div>
+            <div>
+              <label for="form-hive-type" class="block text-xs font-extrabold uppercase text-slate-700 mb-1">Tipo Arnia</label>
+              <select id="form-hive-type" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-extrabold bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <option value="Cubica">Cubica</option>
+                <option value="Portichetto">Portichetto</option>
+                <option value="Sciame">Sciame</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="form-note" class="block text-xs font-extrabold uppercase text-slate-700 mb-1">Note brevi</label>
+            <textarea id="form-note" rows="2" placeholder="Es: bancale sx, regina 2025, melario pieno..."
+              class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500 resize-none"></textarea>
+          </div>
+          <!-- Indicatori / Simboli stato arnia (Admin) -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
+            <p class="text-[11px] font-extrabold uppercase text-slate-600">Simboli &amp; Indicatori Stato</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-bold text-slate-800">
+              <label class="flex items-center gap-1.5 cursor-pointer bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+                <input id="form-flag-alert" type="checkbox" class="w-4 h-4 accent-rose-600 rounded" />
+                <span>⚠️ Alert</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+                <input id="form-flag-celle" type="checkbox" class="w-4 h-4 accent-amber-500 rounded" />
+                <span>👑 Celle</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+                <input id="form-flag-ingabbiata" type="checkbox" class="w-4 h-4 accent-slate-800 rounded" />
+                <span>🔒 Ingabbiata</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="form-melari" class="block text-[10px] font-extrabold uppercase text-slate-600 mb-0.5">📦 N° Melari</label>
+                <input id="form-melari" type="number" min="0" max="10" value="0"
+                  class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              </div>
+              <div>
+                <label for="form-kg" class="block text-[10px] font-extrabold uppercase text-slate-600 mb-0.5">🍯 Miele (kg)</label>
+                <input id="form-kg" type="number" min="0" step="0.5" value="0"
+                  class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-[0.99] text-slate-950 font-extrabold text-sm shadow-sm transition mt-1">
+            Salva in questo posto
+          </button>
+        </form>
+        <div id="modal-occupied-actions" class="hidden grid grid-cols-2 gap-2 pt-2 border-t border-slate-200">
+          <button id="btn-start-move" type="button" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+            Sposta / Scambia
+          </button>
+          <button id="btn-remove-from-grid" type="button" class="py-2.5 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border-2 border-rose-200 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+            Rimuovi dal posto
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE NUOVA POSTAZIONE -->
+  <div id="site-modal" class="hidden fixed inset-0 z-40 bg-slate-900/65 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="modal-anim bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-sm overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-base font-extrabold">Nuova Postazione Nomade</h3>
+        <button id="btn-close-site-modal" type="button" class="text-slate-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <form id="new-site-form" class="p-5 flex flex-col gap-3.5">
+        <div>
+          <label for="new-site-name" class="block text-xs font-extrabold uppercase text-slate-700 mb-1">Nome Postazione</label>
+          <input id="new-site-name" type="text" required placeholder="Es: Bosco di Acacie 2026"
+            class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div>
+          <label for="new-site-facing" class="block text-xs font-extrabold uppercase text-slate-700 mb-1">Orientamento</label>
+          <input id="new-site-facing" type="text" value="Vista dalla strada — volo verso Sud"
+            class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div>
+          <span class="block text-xs font-extrabold uppercase text-slate-700 mb-1.5">Preset rapido disposizione</span>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="preset-single-row" class="p-2.5 rounded-xl border-2 border-amber-500 bg-amber-50 text-slate-950 text-left transition">
+              <div class="text-xs font-extrabold">Fila singola</div>
+              <div class="text-[11px] text-amber-800 font-semibold">1 × N posti</div>
+            </button>
+            <button type="button" id="preset-multi-row" class="p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 text-left transition">
+              <div class="text-xs font-extrabold">Più file</div>
+              <div class="text-[11px] text-slate-500 font-semibold">R × C posti</div>
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div id="new-site-rows-wrap" class="opacity-60">
+            <label for="new-site-rows" class="block text-xs font-extrabold uppercase text-slate-700 mb-1">Numero File</label>
+            <input id="new-site-rows" type="number" min="1" max="15" value="1" readonly
+              class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 bg-slate-100 text-sm font-extrabold text-center focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label id="new-site-cols-label" for="new-site-cols" class="block text-xs font-extrabold uppercase text-slate-700 mb-1">Numero Posti</label>
+            <input id="new-site-cols" type="number" min="1" max="60" value="12"
+              class="w-full px-3 py-2 rounded-xl border-2 border-slate-300 text-sm font-extrabold text-center focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm transition mt-1">
+          Crea Postazione
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODALE SCHEDA ARNIA -->
+  <div id="modal-hive-sheet" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="modal-anim bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <span id="sheet-hive-meta" class="text-[11px] font-bold text-amber-400"></span>
+          <h3 id="sheet-hive-title" class="text-base font-black leading-tight">Scheda Arnia</h3>
+        </div>
+        <button type="button" onclick="closeHiveSheet()" class="text-slate-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <div id="sheet-hive-body" class="p-4 overflow-y-auto space-y-2.5 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- MODALE DETTAGLIO TABELLA IMPORTATA -->
+  <div id="modal-report-batch" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="modal-anim bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-4xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <span id="batch-modal-meta" class="text-[11px] font-bold text-amber-400"></span>
+          <h3 id="batch-modal-title" class="text-base font-black leading-tight">Tabella Importata</h3>
+        </div>
+        <button type="button" onclick="closeReportBatchModal()" class="text-slate-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <div class="overflow-auto flex-1">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead id="batch-modal-head" class="bg-slate-800 text-amber-300 text-[10px] uppercase tracking-wider sticky top-0"></thead>
+          <tbody id="batch-modal-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE IMPORTA TABELLA -->
+  <div id="import-modal" class="hidden fixed inset-0 z-40 bg-slate-900/65 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="modal-anim bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-base font-extrabold">Importa Mappa da Tabella</h3>
+        <button id="btn-close-import-modal" type="button" class="text-slate-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <div class="p-5 flex flex-col gap-3 overflow-y-auto">
+        <div class="flex items-center gap-2">
+          <label class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-extrabold cursor-pointer transition">
+            Scegli file (.csv, .md, .txt)
+            <input id="import-file-input" type="file" accept=".csv,.md,.txt,.tsv" class="hidden" />
+          </label>
+          <span id="import-file-name" class="text-xs font-semibold text-slate-500 truncate">Nessun file selezionato</span>
+        </div>
+        <textarea id="import-table-text" rows="8" placeholder="Incolla qui la tabella CSV o Markdown..."
+          class="w-full p-3 rounded-xl bg-slate-950 text-emerald-300 font-mono text-xs border border-slate-700 focus:outline-none focus:ring-2 focus:ring-amber-400 resize-y"></textarea>
+        <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+          <input id="import-replace-site" type="checkbox" class="w-4 h-4 accent-amber-500 rounded" />
+          Sostituisci la mappa esistente di questa postazione
+        </label>
+        <div class="flex justify-end gap-2 pt-1">
+          <button id="btn-close-import-modal-2" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">Annulla</button>
+          <button id="btn-run-import" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold">Importa in mappa</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE ESPORTA JSON -->
+  <div id="export-modal" class="hidden fixed inset-0 z-40 bg-slate-900/65 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="modal-anim bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 class="text-base font-extrabold">Esporta Postazione JSON</h3>
+        <button id="btn-close-export-modal" type="button" class="text-slate-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <div class="p-5 flex flex-col gap-3">
+        <textarea id="export-json-text" rows="10" readonly class="w-full p-3 rounded-xl bg-slate-950 text-amber-300 font-mono text-xs border border-slate-700 focus:outline-none"></textarea>
+        <div class="flex justify-end gap-2">
+          <button id="btn-close-export-modal-2" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">Chiudi</button>
+          <button id="btn-copy-json" type="button" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold">Copia JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE CONFERMA SVUOTA -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="modal-anim bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-xs overflow-hidden">
+      <div class="px-5 py-3.5 bg-rose-700 text-white">
+        <h3 class="text-sm font-black">Svuota postazione?</h3>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs font-semibold text-slate-700">Tutte le arnie della postazione attiva verranno rimosse dalla mappa.</p>
+        <div class="flex gap-2">
+          <button id="btn-confirm-reset" type="button" class="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-black">Svuota</button>
+          <button id="btn-confirm-cancel" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">Annulla</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'happy_app_merged_v2';
+    const ADMIN_PIN = '1234';
+
+    const DEFAULT_STATE = {
+      arnie: [],
+      activeSiteId: 'pagliariello',
+      sites: {
+        brecciale: {
+          site_id: 'brecciale',
+          name: 'Brecciale',
+          facing: 'Vista dalla strada — volo verso Sud',
+          rows: 4,
+          cols: 30,
+          placements: [
+            { row: 1, col: 1, hive_id: '62', type: 'Portichetto', note: 'Portichetto' },
+            { row: 1, col: 2, hive_id: '93', type: 'Cubica', note: 'Cubica' },
+            { row: 1, col: 3, hive_id: '51', type: 'Portichetto', note: 'Portichetto' },
+            { row: 1, col: 4, hive_id: '21', type: 'Portichetto', note: 'Portichetto' },
+            { row: 1, col: 5, hive_id: '83', type: 'Portichetto', note: 'Portichetto' },
+            { row: 1, col: 6, hive_id: '90', type: 'Cubica', note: 'Cubica' },
+            { row: 1, col: 7, hive_id: '61', type: 'Cubica', note: 'Cubica' },
+            { row: 1, col: 8, hive_id: '24', type: 'Portichetto', note: 'Portichetto' },
+            { row: 1, col: 9, hive_id: '99', type: 'Portichetto', note: 'Portichetto' },
+            { row: 1, col: 11, hive_id: '79', type: 'Cubica', note: 'Cubica' },
+            { row: 2, col: 1, hive_id: '82', type: 'Portichetto', note: 'Portichetto' },
+            { row: 2, col: 2, hive_id: '19', type: 'Cubica', note: 'Cubica' },
+            { row: 2, col: 3, hive_id: '15', type: 'Portichetto', note: 'Portichetto' },
+            { row: 2, col: 4, hive_id: '64', type: 'Cubica', note: 'Cubica' },
+            { row: 2, col: 6, hive_id: '74', type: 'Cubica', note: 'Cubica' },
+            { row: 2, col: 7, hive_id: '60', type: 'Portichetto', note: 'Portichetto' },
+            { row: 2, col: 8, hive_id: '25', type: 'Cubica', note: 'Cubica' },
+            { row: 2, col: 9, hive_id: '54', type: 'Portichetto', note: 'Portichetto' },
+            { row: 2, col: 10, hive_id: 'Gialla senza numero', type: 'Cubica', note: 'Cubica gialla senza numero' },
+            { row: 2, col: 11, hive_id: '12', type: 'Portichetto', note: 'Portichetto' },
+            { row: 2, col: 12, hive_id: '9', type: 'Portichetto', note: 'Portichetto' },
+            { row: 2, col: 14, hive_id: 'Sciame 3', type: 'Sciame', note: 'Sciame' },
+            { row: 2, col: 15, hive_id: 'Sciame 26', type: 'Sciame', note: 'Sciame' },
+            { row: 2, col: 16, hive_id: 'Sciame 49', type: 'Sciame', note: 'Sciame' },
+            { row: 2, col: 17, hive_id: 'Sciame 68', type: 'Sciame', note: 'Sciame' },
+            { row: 2, col: 18, hive_id: 'Pol 15', type: 'Sciame', note: 'Polistirolo' },
+            { row: 2, col: 19, hive_id: 'Sciame 33', type: 'Sciame', note: 'Sciame' },
+            { row: 2, col: 20, hive_id: 'Sciame 30', type: 'Sciame', note: 'Sciame' },
+            { row: 2, col: 21, hive_id: 'Mont 41 bis', type: 'Sciame', note: 'Sciame' },
+            { row: 2, col: 22, hive_id: 'Sciame 45', type: 'Sciame', note: 'Sciame' },
+            { row: 2, col: 23, hive_id: 'Sciame 59', type: 'Sciame', note: 'Sciame' },
+            { row: 2, col: 24, hive_id: 'Sciame 5', type: 'Sciame', note: 'Sciame' },
+            { row: 2, col: 25, hive_id: 'Sciame 31', type: 'Sciame', note: 'Mancante nella mappa (citato come mancante a fine lavorazione)', flags: { alert: true, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 3, col: 1, hive_id: 'Sciame 1', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 2, hive_id: 'Sciame 39', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 3, hive_id: 'Sciame 54', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 4, hive_id: 'Sciame 14', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 5, hive_id: 'Mont 63', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 6, hive_id: 'Sciame 9', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 7, hive_id: 'Sciame 51', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 8, hive_id: 'Pol 9', type: 'Sciame', note: 'Polistirolo' },
+            { row: 3, col: 9, hive_id: 'Sciame 42', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 10, hive_id: 'Sciame 65', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 11, hive_id: 'Sciame 10', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 12, hive_id: 'Sciame 41', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 13, hive_id: 'Pol senza numero Focarete', type: 'Sciame', note: 'Polistirolo Focarete' },
+            { row: 3, col: 14, hive_id: 'Sciame 36', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 15, hive_id: 'Sciame 19', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 16, hive_id: 'Sciame 17', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 17, hive_id: 'Sciame 15', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 18, hive_id: 'Sciame 63', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 19, hive_id: 'Sciame 60', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 20, hive_id: 'Sciame 29', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 21, hive_id: 'Pol 20', type: 'Sciame', note: 'Polistirolo' },
+            { row: 3, col: 22, hive_id: 'Sciame 23', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 23, hive_id: 'Sciame 21', type: 'Sciame', note: 'Sciame' },
+            { row: 3, col: 24, hive_id: '69', type: 'Cubica', note: 'Cubica' },
+            { row: 3, col: 25, hive_id: '80', type: 'Cubica', note: 'Cubica' },
+            { row: 3, col: 26, hive_id: '43', type: 'Cubica', note: 'Cubica' },
+            { row: 3, col: 27, hive_id: 'Blu senza numero', type: 'Cubica', note: 'Cubica blu senza numero' },
+            { row: 3, col: 28, hive_id: 'Gialla 16 vecchia numerazione', type: 'Cubica', note: 'Cubica gialla' },
+            { row: 3, col: 29, hive_id: '22', type: 'Portichetto', note: 'Portichetto' },
+            { row: 3, col: 30, hive_id: '72', type: 'Cubica', note: 'Cubica' },
+            { row: 4, col: 1, hive_id: '13', type: 'Portichetto', note: 'Portichetto' },
+            { row: 4, col: 2, hive_id: '71', type: 'Cubica', note: 'Cubica' },
+            { row: 4, col: 3, hive_id: '89', type: 'Cubica', note: 'Cubica' },
+            { row: 4, col: 4, hive_id: '47', type: 'Portichetto', note: 'Portichetto' },
+            { row: 4, col: 5, hive_id: '32', type: 'Portichetto', note: 'Portichetto' },
+            { row: 4, col: 6, hive_id: '102', type: 'Portichetto', note: 'Portichetto' },
+            { row: 4, col: 7, hive_id: '100', type: 'Portichetto', note: 'Portichetto' },
+            { row: 4, col: 8, hive_id: '58', type: 'Portichetto', note: 'Portichetto' },
+            { row: 4, col: 10, hive_id: 'Blu senza numero', type: 'Cubica', note: 'Cubica blu senza numero' },
+            { row: 4, col: 11, hive_id: '95', type: 'Portichetto', note: 'Portichetto' },
+            { row: 4, col: 12, hive_id: '48 vecchia numerazione', type: 'Portichetto', note: 'Portichetto' },
+            { row: 4, col: 13, hive_id: '97', type: 'Cubica', note: 'Cubica' },
+            { row: 4, col: 14, hive_id: '14', type: 'Portichetto', note: 'Portichetto' },
+            { row: 4, col: 15, hive_id: '86', type: 'Portichetto', note: 'Portichetto' },
+            { row: 4, col: 16, hive_id: '85', type: 'Cubica', note: 'Cubica' },
+            { row: 4, col: 17, hive_id: '1B vecchia numerazione', type: 'Portichetto', note: 'Portichetto' }
+          ]
+        },
+        pagliariello: {
+          site_id: 'pagliariello',
+          name: 'Pagliariello',
+          facing: 'Vista frontale — volo verso Sud',
+          rows: 2,
+          cols: 18,
+          placements: [
+            { row: 1, col: 1, hive_id: '94', type: 'Portichetto', note: 'Portichetto • Trattiamo dopo', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 2, hive_id: '37', type: 'Portichetto', note: 'Portichetto • Polline nuovo ovunque', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 3, hive_id: '92', type: 'Portichetto', note: 'Portichetto • Sta benissimo; trattare ora insieme alla 70', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 4, hive_id: '68', type: 'Portichetto', note: 'Portichetto • Uccisa una vergine', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 5, hive_id: '59', type: 'Portichetto', note: 'Portichetto • Tutto ok', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 6, hive_id: '10 vecchia numerazione', type: 'Portichetto', note: 'Portichetto • Rimettere candito', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 7, hive_id: '87', type: 'Portichetto', note: 'Portichetto • Tutto regolare', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 8, hive_id: '48', type: 'Cubica', note: 'Cubica • Dopo bilanciamento sta bene; può andare avanti', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 9, hive_id: '70', type: 'Cubica', note: 'Cubica • Segnata da trattare ora insieme alla 92', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 10, hive_id: '78', type: 'Cubica', note: 'Cubica • Tutto regolare', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 11, hive_id: '28 vecchia numerazione', type: 'Portichetto', note: 'Portichetto • Uccisa una vergine nata per evitare sorprese; ok', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 12, hive_id: '28', type: 'Cubica', note: 'Cubica • In recupero; sta covicchiando', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 13, hive_id: '40', type: 'Cubica', note: 'Cubica • Valutare 1 telaio di api intero per salvarla o ricontrollare', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 14, hive_id: '44', type: 'Cubica', note: 'Cubica • Pienamente recuperata; trattata a zero; famiglia sta bene', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 15, hive_id: '45', type: 'Cubica', note: 'Cubica' },
+            { row: 2, col: 1, hive_id: '14B vecchia numerazione', type: 'Portichetto', note: 'Portichetto • Importazione polline incredibile; ok', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 2, hive_id: 'Sciame 13', type: 'Sciame', note: 'Sciame • Facciamo anche un trattamento; ok', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 3, hive_id: 'Sciame 62', type: 'Sciame', note: 'Sciame — Riga #19 (integrazione) • Ricontrollare regina prossima volta; manca coprifavo', flags: { alert: true, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 4, hive_id: 'Sciame 24', type: 'Sciame', note: 'Sciame • Tutto ok', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 5, hive_id: 'Mont 97', type: 'Sciame', note: 'Sciame' },
+            { row: 2, col: 6, hive_id: 'Sciame 6', type: 'Sciame', note: 'Sciame — Riga #20 (integrazione) • Da valutare / ok', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 7, hive_id: 'Sciame 64', type: 'Sciame', note: 'Sciame • Tutto ok', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 8, hive_id: 'Sciame 28', type: 'Sciame', note: 'Sciame • Situazione bella; attenzione allo sgabbio', flags: { alert: true, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 9, hive_id: 'Sciame 55', type: 'Sciame', note: 'Sciame • Tutto ok; valutare gestione per covata estesa', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 10, hive_id: 'Sciame 57', type: 'Sciame', note: 'Sciame • Ce la può fare tranquillamente', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 11, hive_id: 'Sciame 66', type: 'Sciame', note: 'Sciame • Monitorare scorte', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 12, hive_id: 'Sciame 53', type: 'Sciame', note: 'Sciame • Tutto ok', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 13, hive_id: 'Sciame 8', type: 'Sciame', note: 'Sciame • Rimettere candito alla prossima visita', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 14, hive_id: '88', type: 'Portichetto', note: 'Portichetto • Ce la può tranquillamente fare', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 15, hive_id: 'Mont senza numero', type: 'Sciame', note: 'Sciame' },
+            { row: 2, col: 16, hive_id: 'Mont 19', type: 'Sciame', note: 'Segnato 19 solo sul coprifavo • Ci vuole il coprifavo per candito', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 17, hive_id: '3', type: 'Portichetto', note: 'Portichetto • Trattiamo', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 18, hive_id: '56', type: 'Cubica', note: 'Cubica • Trattare a zero', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } }
+          ]
+        },
+        centola: {
+          site_id: 'centola',
+          name: 'centola',
+          facing: 'Vista dalla strada — volo verso Sud',
+          rows: 2,
+          cols: 16,
+          placements: [
+            { row: 2, col: 1, hive_id: '17', type: 'Portichetto', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 2, hive_id: '53', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 3, hive_id: '23', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 4, hive_id: '29', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 5, hive_id: '7', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 6, hive_id: '91', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 7, hive_id: '63', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 8, hive_id: '66', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 9, hive_id: '30', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 10, hive_id: '3B', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 11, hive_id: '8', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 12, hive_id: '55', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 2, col: 13, hive_id: '35', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 1, hive_id: '18', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 2, hive_id: '14 vecchia numerazione', type: 'Cubica', note: 'Censita da Report', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 3, hive_id: '36', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 4, hive_id: '52', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 5, hive_id: '13 vecchia numerazione', type: 'Cubica', note: 'Censita da Report', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 6, hive_id: '26', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 7, hive_id: '84', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 8, hive_id: '1C BLU', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 9, hive_id: '27', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 10, hive_id: '34', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 11, hive_id: '76', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 12, hive_id: '57', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 13, hive_id: '50', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 14, hive_id: '49', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } },
+            { row: 1, col: 15, hive_id: '81', type: 'Cubica', note: '', flags: { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 } }
+          ]
+        }
+      },
+      unassigned: [],
+      reports: [
+        { id: 'rep_b1', site_id: 'brecciale', hive_id: '13', date: '2026-12-28', operation: 'Nutrizione', note: 'Messo candito', operator: 'Massimiliano' },
+        { id: 'rep_b2', site_id: 'brecciale', hive_id: 'Pol 9', date: '2026-12-28', operation: 'Nutrizione', note: 'Nutritore a tasca esaurito: messo 1 candito preso da Pol 15 (che non aveva candito)', operator: 'Massimiliano' },
+        { id: 'rep_b3', site_id: 'brecciale', hive_id: '72', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: '', operator: 'Massimiliano' },
+        { id: 'rep_b4', site_id: 'brecciale', hive_id: 'Sciame 21', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: '', operator: 'Massimiliano' },
+        { id: 'rep_b5', site_id: 'brecciale', hive_id: 'Sciame 63', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: '', operator: 'Massimiliano' },
+        { id: 'rep_b6', site_id: 'brecciale', hive_id: 'Pol 9', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: '', operator: 'Massimiliano' },
+        { id: 'rep_b7', site_id: 'brecciale', hive_id: 'Sciame 51', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: '', operator: 'Massimiliano' },
+        { id: 'rep_b8', site_id: 'brecciale', hive_id: 'Sciame 54', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: '', operator: 'Massimiliano' },
+        { id: 'rep_b9', site_id: 'brecciale', hive_id: '74', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: '', operator: 'Massimiliano' },
+        { id: 'rep_b10', site_id: 'brecciale', hive_id: 'Sciame 3', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: '', operator: 'Massimiliano' },
+        { id: 'rep_b11', site_id: 'brecciale', hive_id: 'Sciame 33', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: '', operator: 'Massimiliano' },
+        { id: 'rep_b12', site_id: 'brecciale', hive_id: '79', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: '', operator: 'Massimiliano' },
+        { id: 'rep_b13', site_id: 'brecciale', hive_id: '61', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: '', operator: 'Massimiliano' },
+        { id: 'rep_b14', site_id: 'brecciale', hive_id: '90', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: '', operator: 'Massimiliano' },
+        { id: 'rep_b15', site_id: 'brecciale', hive_id: '93', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: '', operator: 'Massimiliano' },
+        { id: 'rep_b16', site_id: 'brecciale', hive_id: '85', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: '', operator: 'Massimiliano' },
+        { id: 'rep_b17', site_id: 'brecciale', hive_id: '9', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: 'Arnia (non sciame)', operator: 'Massimiliano' },
+        { id: 'rep_b18', site_id: 'brecciale', hive_id: 'Pol 20', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: 'Portasciami', operator: 'Massimiliano' },
+        { id: 'rep_b19', site_id: 'brecciale', hive_id: 'Sciame 41', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: 'Segnato Mont 41', operator: 'Massimiliano' },
+        { id: 'rep_b20', site_id: 'brecciale', hive_id: 'Sciame 5', date: '2026-12-28', operation: 'Controllo/Messa candito + Trattamento ossalico', note: '', operator: 'Massimiliano' },
+        { id: 'rep_b21', site_id: 'brecciale', hive_id: 'Sciame 31', date: '2026-12-28', operation: 'Segnalazione', note: 'Manca lo sciame 31', operator: 'Massimiliano' },
+        { id: 'rep_p1', site_id: 'pagliariello', hive_id: '28 vecchia numerazione', date: '2026-12-28', operation: 'Trattamento', note: 'Trattata', operator: 'Massimiliano' },
+        { id: 'rep_p2', site_id: 'pagliariello', hive_id: '78', date: '2026-12-28', operation: 'Trattamento', note: 'Trattata', operator: 'Massimiliano' },
+        { id: 'rep_p3', site_id: 'pagliariello', hive_id: '87', date: '2026-12-28', operation: 'Trattamento', note: 'Trattata', operator: 'Massimiliano' },
+        { id: 'rep_p4', site_id: 'pagliariello', hive_id: '59', date: '2026-12-28', operation: 'Trattamento', note: 'Trattata', operator: 'Massimiliano' },
+        { id: 'rep_p5', site_id: 'pagliariello', hive_id: '68', date: '2026-12-28', operation: 'Trattamento', note: 'Trattata', operator: 'Massimiliano' },
+        { id: 'rep_p6', site_id: 'pagliariello', hive_id: '37', date: '2026-12-28', operation: 'Trattamento', note: 'Trattata', operator: 'Massimiliano' },
+        { id: 'rep_p7', site_id: 'pagliariello', hive_id: '94', date: '2026-12-28', operation: 'Trattamento', note: 'Trattata', operator: 'Massimiliano' },
+        { id: 'rep_p8', site_id: 'pagliariello', hive_id: 'Sciame 62', date: '2026-12-28', operation: 'Trattamento', note: 'Trattato', operator: 'Massimiliano' },
+        { id: 'rep_p9', site_id: 'pagliariello', hive_id: 'Sciame 24', date: '2026-12-28', operation: 'Trattamento', note: 'Trattato', operator: 'Massimiliano' },
+        { id: 'rep_p10', site_id: 'pagliariello', hive_id: 'Sciame 64', date: '2026-12-28', operation: 'Trattamento', note: 'Trattato', operator: 'Massimiliano' },
+        { id: 'rep_p11', site_id: 'pagliariello', hive_id: 'Sciame 28', date: '2026-12-28', operation: 'Trattamento', note: 'Trattato', operator: 'Massimiliano' },
+        { id: 'rep_p12', site_id: 'pagliariello', hive_id: 'Sciame 53', date: '2026-12-28', operation: 'Trattamento', note: 'Trattato', operator: 'Massimiliano' },
+        { id: 'rep_p13', site_id: 'pagliariello', hive_id: 'Sciame 8', date: '2026-12-28', operation: 'Trattamento', note: 'Trattato', operator: 'Massimiliano' },
+        { id: 'rep_p14', site_id: 'pagliariello', hive_id: '32', date: '2026-12-28', operation: 'Segnalazione', note: "Manca l'arnia 32", operator: 'Massimiliano' },
+        { id: 'rep_1798561713782_voji', site_id: 'centola', hive_id: '17', date: '2026-12-15', operation: '17', note: 'SI', operator: 'Massimiliano,Cosimo', rawRow: { '#': '1', 'N. arnia': '17', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Covata non estesa sotto; regina vista', 'N. telai': '—', 'Consistenza scorte': 'Poco accumulo di miele', 'Candito / Trattamento': 'Gocciolato', 'Varie': 'Qualche ape sui 3 telai centrali del melario', 'Interventi': '—' }, rawLine: '1,17,SI,Covata non estesa sotto; regina vista,—,Poco accumulo di miele,Gocciolato,Qualche ape sui 3 telai centrali del melario,—' },
+        { id: 'rep_1798561713782_zsvm', site_id: 'centola', hive_id: '53', date: '2026-12-15', operation: '53', note: 'SI', operator: 'Massimiliano,Cosimo', rawRow: { '#': '2', 'N. arnia': '53', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Poca covata nel nido; regina vista', 'N. telai': '—', 'Consistenza scorte': 'Tanto miele nuovo al centro del nido; accumulo di miele nei telai', 'Candito / Trattamento': 'Gocciolato', 'Varie': 'Più api nel melario (3–4 telai centrali)', 'Interventi': '—' }, rawLine: '2,53,SI,Poca covata nel nido; regina vista,—,Tanto miele nuovo al centro del nido; accumulo di miele nei telai,Gocciolato,Più api nel melario (3–4 telai centrali),—' },
+        { id: 'rep_1798561713782_82qw', site_id: 'centola', hive_id: '23', date: '2026-12-15', operation: '23', note: 'SI', operator: 'Massimiliano,Cosimo', rawRow: { '#': '3', 'N. arnia': '23', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Regina vista', 'N. telai': '4–5 (stimati)', 'Consistenza scorte': 'Miele sotto nel nido', 'Candito / Trattamento': 'Nessun gocciolato', 'Varie': 'Sul blocco; melario non presidiato', 'Interventi': '—' }, rawLine: '3,23,SI,Regina vista,4–5 (stimati),Miele sotto nel nido,Nessun gocciolato,Sul blocco; melario non presidiato,—' },
+        { id: 'rep_1798561713782_47u5', site_id: 'centola', hive_id: '29', date: '2026-12-15', operation: '29', note: 'SI', operator: 'Massimiliano,Cosimo', rawRow: { '#': '4', 'N. arnia': '29', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Pochissimo residuo di covata per colata (qualche cella); regina vista', 'N. telai': '—', 'Consistenza scorte': 'Nessun miele; accumulo sotto', 'Candito / Trattamento': 'Gocciolato quasi a zero', 'Varie': 'Qualche ape sui 3 centrali del melario', 'Interventi': '—' }, rawLine: '4,29,SI,Pochissimo residuo di covata per colata (qualche cella); regina vista,—,Nessun miele; accumulo sotto,Gocciolato quasi a zero,Qualche ape sui 3 centrali del melario,—' },
+        { id: 'rep_1798561713782_nj0u', site_id: 'centola', hive_id: '7', date: '2026-12-15', operation: '7', note: '', operator: 'Massimiliano,Cosimo', rawRow: { '#': '5', 'N. arnia': '7', 'Vista regina (SI/NO)': '—', 'Ovetto / Covata / Celle reali': 'Piccolo residuo per colata', 'N. telai': '—', 'Consistenza scorte': 'Miele in accumulo sotto; nessuno nel melario (o schizzo)', 'Candito / Trattamento': 'Gocciolato quasi a zero', 'Varie': 'Resto uguale', 'Interventi': '—' }, rawLine: '5,7,—,Piccolo residuo per colata,—,Miele in accumulo sotto; nessuno nel melario (o schizzo),Gocciolato quasi a zero,Resto uguale,—' },
+        { id: 'rep_1798561713782_d3z0', site_id: 'centola', hive_id: '91', date: '2026-12-15', operation: '91', note: 'SI', operator: 'Massimiliano,Cosimo', rawRow: { '#': '6', 'N. arnia': '91', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Regina vista, non sta covando', 'N. telai': '5', 'Consistenza scorte': 'Piccolissimo accumulo di miele nel melario', 'Candito / Trattamento': 'Trattata leggero', 'Varie': 'Melario sopra; solita situazione', 'Interventi': '—' }, rawLine: '6,91,SI,"Regina vista, non sta covando",5,Piccolissimo accumulo di miele nel melario,Trattata leggero,Melario sopra; solita situazione,—' },
+        { id: 'rep_1798561713782_tpls', site_id: 'centola', hive_id: '63', date: '2026-12-15', operation: '63', note: 'SI', operator: 'Massimiliano,Cosimo', rawRow: { '#': '7', 'N. arnia': '63', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Regina vista, non stava covando', 'N. telai': '6+ (almeno)', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Gocciolato a zero', 'Varie': 'Molte più api nel melario', 'Interventi': 'Messo uno da melario; solita situazione' }, rawLine: '7,63,SI,"Regina vista, non stava covando",6+ (almeno),—,Gocciolato a zero,Molte più api nel melario,Messo uno da melario; solita situazione' },
+        { id: 'rep_1798561713782_mp94', site_id: 'centola', hive_id: '66', date: '2026-12-15', operation: '66', note: '', operator: 'Massimiliano,Cosimo', rawRow: { '#': '8', 'N. arnia': '66', 'Vista regina (SI/NO)': '—', 'Ovetto / Covata / Celle reali': '—', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': '—', 'Varie': 'Probabile orfana; non molte api', 'Interventi': 'Messa covata dall\'arnia 30' }, rawLine: '8,66,—,—,—,—,—,Probabile orfana; non molte api,Messa covata dall\'arnia 30' },
+        { id: 'rep_1798561713782_ioxx', site_id: 'centola', hive_id: '30', date: '2026-12-15', operation: '30', note: 'SI', operator: 'Massimiliano,Cosimo', rawRow: { '#': '9', 'N. arnia': '30', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Regina che cova', 'N. telai': '—', 'Consistenza scorte': 'Un po\' più di miele nel melario', 'Candito / Trattamento': '—', 'Varie': 'Su 2; nido come le altre', 'Interventi': '—' }, rawLine: '9,30,SI,Regina che cova,—,Un po\' più di miele nel melario,—,Su 2; nido come le altre,—' },
+        { id: 'rep_1798561713782_nv7c', site_id: 'centola', hive_id: '3B', date: '2026-12-15', operation: '3B', note: '', operator: 'Massimiliano,Cosimo', rawRow: { '#': '10', 'N. arnia': '3B', 'Vista regina (SI/NO)': '—', 'Ovetto / Covata / Celle reali': 'Stava covando; aperto', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Gocciolato', 'Varie': 'Resto come le altre', 'Interventi': '—' }, rawLine: '10,3B,—,Stava covando; aperto,—,—,Gocciolato,Resto come le altre,—' },
+        { id: 'rep_1798561713782_uw0s', site_id: 'centola', hive_id: '8', date: '2026-12-15', operation: '8', note: '', operator: 'Massimiliano,Cosimo', rawRow: { '#': '11', 'N. arnia': '8', 'Vista regina (SI/NO)': '—', 'Ovetto / Covata / Celle reali': 'Sta iniziando a covare', 'N. telai': '—', 'Consistenza scorte': 'Un po\' più di miele nel melario', 'Candito / Trattamento': 'Nessun gocciolato (per popolazione)', 'Varie': 'Popolazione nel nido più scarsa; solita cosa', 'Interventi': 'Messo telaio del melario nel nido' }, rawLine: '11,8,—,Sta iniziando a covare,—,Un po\' più di miele nel melario,Nessun gocciolato (per popolazione),Popolazione nel nido più scarsa; solita cosa,Messo telaio del melario nel nido' },
+        { id: 'rep_1798561713782_h16r', site_id: 'centola', hive_id: '55', date: '2026-12-15', operation: '55', note: 'SI', operator: 'Massimiliano,Cosimo', rawRow: { '#': '12', 'N. arnia': '55', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': '2 di covata (1 residuo per colata, 1 fresca); regina vista', 'N. telai': '6+ (almeno)', 'Consistenza scorte': 'Api nel melario stanno accumulando', 'Candito / Trattamento': '—', 'Varie': 'La più popolosa dell\'apiario', 'Interventi': 'Messo un telaio di melario nel nido' }, rawLine: '12,55,SI,"2 di covata (1 residuo per colata, 1 fresca); regina vista",6+ (almeno),Api nel melario stanno accumulando,—,La più popolosa dell\'apiario,Messo un telaio di melario nel nido' },
+        { id: 'rep_1798561713782_hkqc', site_id: 'centola', hive_id: '35', date: '2026-12-15', operation: '35', note: 'SI', operator: 'Massimiliano,Cosimo', rawRow: { '#': '13', 'N. arnia': '35', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Regina cova su 2', 'N. telai': '—', 'Consistenza scorte': 'Zero accumulo nel melario', 'Candito / Trattamento': 'Gocciolato (dimenticato all\'inizio)', 'Varie': 'Qualche ape nel melario', 'Interventi': '—' }, rawLine: '13,35,SI,Regina cova su 2,—,Zero accumulo nel melario,Gocciolato (dimenticato all\'inizio),Qualche ape nel melario,—' },
+        { id: 'rep_1798561713782_d9mw', site_id: 'centola', hive_id: '18', date: '2026-12-15', operation: '18', note: 'SI', operator: 'Massimiliano,Cosimo', rawRow: { '#': '14', 'N. arnia': '18', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Residuo di covata; regina vista', 'N. telai': '—', 'Consistenza scorte': 'Livello scorte e miele come le altre', 'Candito / Trattamento': 'Trattamento', 'Varie': 'Come le altre', 'Interventi': '—' }, rawLine: '14,18,SI,Residuo di covata; regina vista,—,Livello scorte e miele come le altre,Trattamento,Come le altre,—' },
+        { id: 'rep_1798561713782_9c9l', site_id: 'centola', hive_id: '14 vecchia numerazione', date: '2026-12-15', operation: '14 vecchia numerazione', note: 'NO', operator: 'Massimiliano,Cosimo', rawRow: { '#': '15', 'N. arnia': '14 vecchia numerazione', 'Vista regina (SI/NO)': 'NO', 'Ovetto / Covata / Celle reali': 'Residuo di covata; regina non vista', 'N. telai': '—', 'Consistenza scorte': 'Accumulo sempre buono', 'Candito / Trattamento': 'Gocciolato', 'Varie': 'Qualche ape in più nel melario', 'Interventi': '—' }, rawLine: '15,14 vecchia numerazione,NO,Residuo di covata; regina non vista,—,Accumulo sempre buono,Gocciolato,Qualche ape in più nel melario,—' },
+        { id: 'rep_1798561713782_n2g2', site_id: 'centola', hive_id: '36', date: '2026-12-15', operation: '36', note: 'NO', operator: 'Massimiliano,Cosimo', rawRow: { '#': '16', 'N. arnia': '36', 'Vista regina (SI/NO)': 'NO', 'Ovetto / Covata / Celle reali': 'Residuo di covata; regina non vista all\'inizio, poi vista', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Gocciolato', 'Varie': 'Solita situazione', 'Interventi': '—' }, rawLine: '16,36,NO,"Residuo di covata; regina non vista all\'inizio, poi vista",—,—,Gocciolato,Solita situazione,—' },
+        { id: 'rep_1798561713782_ngwk', site_id: 'centola', hive_id: '52', date: '2026-12-15', operation: '52', note: 'SI', operator: 'Massimiliano,Cosimo', rawRow: { '#': '17', 'N. arnia': '52', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Residuo di covata; regina vista', 'N. telai': '—', 'Consistenza scorte': 'Senza accumulo nel melario', 'Candito / Trattamento': 'Gocciolato', 'Varie': 'Solita situazione; un po\' più api nel melario', 'Interventi': '—' }, rawLine: '17,52,SI,Residuo di covata; regina vista,—,Senza accumulo nel melario,Gocciolato,Solita situazione; un po\' più api nel melario,—' },
+        { id: 'rep_1798561713782_oiyl', site_id: 'centola', hive_id: '13 vecchia numerazione', date: '2026-12-15', operation: '13 vecchia numerazione', note: '', operator: 'Massimiliano,Cosimo', rawRow: { '#': '18', 'N. arnia': '13 vecchia numerazione', 'Vista regina (SI/NO)': '—', 'Ovetto / Covata / Celle reali': 'Non c\'è covata', 'N. telai': '—', 'Consistenza scorte': 'Scorte abbondanti (come sempre)', 'Candito / Trattamento': 'Non trattata (poco gocciolato)', 'Varie': 'Lo stesso; lasciamo per adesso così; solita situazione', 'Interventi': '—' }, rawLine: '18,13 vecchia numerazione,—,Non c\'è covata,—,Scorte abbondanti (come sempre),Non trattata (poco gocciolato),Lo stesso; lasciamo per adesso così; solita situazione,—' },
+        { id: 'rep_1798561713782_wqp6', site_id: 'centola', hive_id: '26', date: '2026-12-15', operation: '26', note: 'NO', operator: 'Massimiliano,Cosimo', rawRow: { '#': '19', 'N. arnia': '26', 'Vista regina (SI/NO)': 'NO', 'Ovetto / Covata / Celle reali': 'Residuo di opercolata; regina non vista', 'N. telai': '—', 'Consistenza scorte': 'Scorte non tolte perché coprivano tutte', 'Candito / Trattamento': 'Trattamento', 'Varie': 'Solita situazione; un po\' più api nel nido', 'Interventi': 'Messo comunque uno da melario' }, rawLine: '19,26,NO,Residuo di opercolata; regina non vista,—,Scorte non tolte perché coprivano tutte,Trattamento,Solita situazione; un po\' più api nel nido,Messo comunque uno da melario' },
+        { id: 'rep_1798561713782_jjhs', site_id: 'centola', hive_id: '84', date: '2026-12-15', operation: '84', note: 'NO', operator: 'Massimiliano,Cosimo', rawRow: { '#': '20', 'N. arnia': '84', 'Vista regina (SI/NO)': 'NO', 'Ovetto / Covata / Celle reali': 'Sta covando; regina non vista', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Trattata', 'Varie': 'Solita situazione', 'Interventi': '—' }, rawLine: '20,84,NO,Sta covando; regina non vista,—,—,Trattata,Solita situazione,—' },
+        { id: 'rep_1798561713782_hiow', site_id: 'centola', hive_id: '1C blu', date: '2026-12-15', operation: '1C blu', note: 'NO', operator: 'Massimiliano,Cosimo', rawRow: { '#': '21', 'N. arnia': '1C blu', 'Vista regina (SI/NO)': 'NO', 'Ovetto / Covata / Celle reali': 'Sta covando (non vista fresca, più che altro residui); regina non vista', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Trattamento', 'Varie': 'Più api nel melario', 'Interventi': '—' }, rawLine: '21,1C blu,NO,"Sta covando (non vista fresca, più che altro residui); regina non vista",—,—,Trattamento,Più api nel melario,—' },
+        { id: 'rep_1798561713782_bvkz', site_id: 'centola', hive_id: '27', date: '2026-12-15', operation: '27', note: 'SI', operator: 'Massimiliano,Cosimo', rawRow: { '#': '22', 'N. arnia': '27', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Regina sta covando, estesa su telaio di fresca', 'N. telai': '—', 'Consistenza scorte': 'Scorte abbondanti', 'Candito / Trattamento': '—', 'Varie': 'Solita situazione; qualche ape in più nel melario', 'Interventi': '—' }, rawLine: '22,27,SI,"Regina sta covando, estesa su telaio di fresca",—,Scorte abbondanti,—,Solita situazione; qualche ape in più nel melario,—' },
+        { id: 'rep_1798561713782_ri3h', site_id: 'centola', hive_id: '34', date: '2026-12-15', operation: '34', note: 'NO', operator: 'Massimiliano,Cosimo', rawRow: { '#': '23', 'N. arnia': '34', 'Vista regina (SI/NO)': 'NO', 'Ovetto / Covata / Celle reali': 'Regina non vista (dovrebbe esserci)', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Non trattata', 'Varie': 'Situazione come le altre', 'Interventi': '—' }, rawLine: '23,34,NO,Regina non vista (dovrebbe esserci),—,—,Non trattata,Situazione come le altre,—' },
+        { id: 'rep_1798561713782_sbrp', site_id: 'centola', hive_id: '76', date: '2026-12-15', operation: '76', note: 'SI', operator: 'Massimiliano,Cosimo', rawRow: { '#': '24', 'N. arnia': '76', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'In blocco; regina vista', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Nessun trattamento', 'Varie': 'Situazione come le altre', 'Interventi': '—' }, rawLine: '24,76,SI,In blocco; regina vista,—,—,Nessun trattamento,Situazione come le altre,—' },
+        { id: 'rep_1798561713782_io93', site_id: 'centola', hive_id: '57', date: '2026-12-15', operation: '57', note: 'SI', operator: 'Massimiliano,Cosimo', rawRow: { '#': '25', 'N. arnia': '57', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'In blocco; regina vista', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Non trattata', 'Varie': 'Situazione come le altre', 'Interventi': '—' }, rawLine: '25,57,SI,In blocco; regina vista,—,—,Non trattata,Situazione come le altre,—' },
+        { id: 'rep_1798561713782_rjc8', site_id: 'centola', hive_id: '5', date: '2026-12-15', operation: '5', note: '', operator: 'Massimiliano,Cosimo', rawRow: { '#': '26', 'N. arnia': '5', 'Vista regina (SI/NO)': '—', 'Ovetto / Covata / Celle reali': 'Residuo di opercolata e covata fresca; larvette di qualche giorno', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Trattamento / gocciolato (ultimo trattamento)', 'Varie': '2 regine (una verde, una feconda)', 'Interventi': '—' }, rawLine: '26,5,—,Residuo di opercolata e covata fresca; larvette di qualche giorno,—,—,Trattamento / gocciolato (ultimo trattamento),"2 regine (una verde, una feconda)",—' },
+        { id: 'rep_1798561713782_o9ek', site_id: 'centola', hive_id: '49', date: '2026-12-15', operation: '49', note: 'SI', operator: 'Massimiliano,Cosimo', rawRow: { '#': '27', 'N. arnia': '49', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Residuo di opercolata (qualche cella); regina presente', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Non trattata (non c\'erano più soli)', 'Varie': 'Solita situazione', 'Interventi': '—' }, rawLine: '27,49,SI,Residuo di opercolata (qualche cella); regina presente,—,—,Non trattata (non c\'erano più soli),Solita situazione,—' },
+        { id: 'rep_1798561713782_h7sp', site_id: 'centola', hive_id: '81', date: '2026-12-15', operation: '81', note: '', operator: 'Massimiliano,Cosimo', rawRow: { '#': '28', 'N. arnia': '81', 'Vista regina (SI/NO)': '—', 'Ovetto / Covata / Celle reali': 'In blocco', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Nessun trattamento', 'Varie': 'Solita situazione come le altre', 'Interventi': '—' }, rawLine: '28,81,—,In blocco,—,—,Nessun trattamento,Solita situazione come le altre,—' },
+        { id: 'rep_1798564314463_6zsx', site_id: 'pagliariello', hive_id: '10 vecchia numerazione', date: '2026-12-15', operation: '10', note: 'Rimettere candito • Imputato da "10"', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '11', 'N° Arnia': '10', 'Telai api': '4', 'Regina': 'Covata su 2 telai', 'Scorte': 'Medio-buone (candito finito)', 'Trattamento / Note audio': 'Rimettere candito' }, rawLine: '11,10,4,Covata su 2 telai,Medio-buone (candito finito),Rimettere candito' },
+        { id: 'rep_1798564340191_of9t', site_id: 'pagliariello', hive_id: '10 vecchia numerazione', date: '2026-12-15', operation: '10', note: 'Rimettere candito • Imputato da "10"', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '11', 'N° Arnia': '10', 'Telai api': '4', 'Regina': 'Covata su 2 telai', 'Scorte': 'Medio-buone (candito finito)', 'Trattamento / Note audio': 'Rimettere candito' }, rawLine: '11,10,4,Covata su 2 telai,Medio-buone (candito finito),Rimettere candito' },
+        { id: 'rep_1798564615495_eyda', site_id: 'pagliariello', hive_id: '10 vecchia numerazione', date: '2026-12-15', operation: '10', note: 'Rimettere candito • Imputato da "10"', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '11', 'N° Arnia': '10', 'Telai api': '4', 'Regina': 'Covata su 2 telai', 'Scorte': 'Medio-buone (candito finito)', 'Trattamento / Note audio': 'Rimettere candito' }, rawLine: '11,10,4,Covata su 2 telai,Medio-buone (candito finito),Rimettere candito' },
+        { id: 'rep_1798564689671_aa5f', site_id: 'pagliariello', hive_id: 'Mont 19', date: '2026-12-15', operation: 'Sciame M29', note: 'Ci vuole il coprifavo per candito • Imputato da "Sciame M29"', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '18', 'N° Arnia': 'Sciame M29', 'Telai api': '3', 'Regina': 'Covata bella', 'Scorte': 'Buone per adesso', 'Trattamento / Note audio': 'Ci vuole il coprifavo per candito' }, rawLine: '18,Sciame M29,3,Covata bella,Buone per adesso,Ci vuole il coprifavo per candito' },
+        { id: 'rep_1798564697615_h7yn', site_id: 'pagliariello', hive_id: 'Sciame 62', date: '2026-12-15', operation: '62', note: 'Ricontrollare regina prossima volta; manca coprifavo • Imputato da "62"', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '19', 'N° Arnia': '62', 'Telai api': '3.5-4', 'Regina': 'Sgabbata (volata tra i telai poi non rivista)', 'Scorte': 'Abbondanti', 'Trattamento / Note audio': 'Ricontrollare regina prossima volta; manca coprifavo' }, rawLine: '19,62,3.5-4,Sgabbata (volata tra i telai poi non rivista),Abbondanti,Ricontrollare regina prossima volta; manca coprifavo' },
+        { id: 'rep_1798564761695_9j5w', site_id: 'pagliariello', hive_id: 'Sciame 6', date: '2026-12-15', operation: '6', note: 'Da valutare / ok • Imputato da "6"', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '20', 'N° Arnia': '6', 'Telai api': '4 (2 coperti)', 'Regina': 'Covata bella di opercolata su 2 telai', 'Scorte': '—', 'Trattamento / Note audio': 'Da valutare / ok' }, rawLine: '20,6,4 (2 coperti),Covata bella di opercolata su 2 telai,—,Da valutare / ok' },
+        { id: 'rep_1798564765983_z9zs', site_id: 'pagliariello', hive_id: '44', date: '2026-12-15', operation: '44', note: 'Pienamente recuperata; trattata a zero; famiglia sta bene', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '1', 'N° Arnia': '44', 'Telai api': '4', 'Regina': 'Covando (covata compattissima)', 'Scorte': 'Candito presente', 'Trattamento / Note audio': 'Pienamente recuperata; trattata a zero; famiglia sta bene' }, rawLine: '1,44,4,Covando (covata compattissima),Candito presente,Pienamente recuperata; trattata a zero; famiglia sta bene' },
+        { id: 'rep_1798564765983_fgw9', site_id: 'pagliariello', hive_id: '40', date: '2026-12-15', operation: '40', note: 'Valutare 1 telaio di api intero per salvarla o ricontrollare', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '2', 'N° Arnia': '40', 'Telai api': 'In bilico (scarso)', 'Regina': 'Covata non estesa ma super compatta', 'Scorte': 'Scorte abbondanti', 'Trattamento / Note audio': 'Valutare 1 telaio di api intero per salvarla o ricontrollare' }, rawLine: '2,40,In bilico (scarso),Covata non estesa ma super compatta,Scorte abbondanti,Valutare 1 telaio di api intero per salvarla o ricontrollare' },
+        { id: 'rep_1798564765983_rv39', site_id: 'pagliariello', hive_id: '28', date: '2026-12-15', operation: '28', note: 'In recupero; sta covicchiando', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '3', 'N° Arnia': '28', 'Telai api': '3.5', 'Regina': 'Non vista ma presenti ovetti', 'Scorte': 'Abbondantissime', 'Trattamento / Note audio': 'In recupero; sta covicchiando' }, rawLine: '3,28,3.5,Non vista ma presenti ovetti,Abbondantissime,In recupero; sta covicchiando' },
+        { id: 'rep_1798564765983_8x1k', site_id: 'pagliariello', hive_id: '28 vecchia numerazione', date: '2026-12-15', operation: '28 vecchia numerazione', note: 'Uccisa una vergine nata per evitare sorprese; ok', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '4', 'N° Arnia': '28 vecchia numerazione', 'Telai api': '5', 'Regina': 'Sgabbata', 'Scorte': 'Buone', 'Trattamento / Note audio': 'Uccisa una vergine nata per evitare sorprese; ok' }, rawLine: '4,28 vecchia numerazione,5,Sgabbata,Buone,Uccisa una vergine nata per evitare sorprese; ok' },
+        { id: 'rep_1798564765983_nurk', site_id: 'pagliariello', hive_id: '78', date: '2026-12-15', operation: '78', note: 'Tutto regolare', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '5', 'N° Arnia': '78', 'Telai api': '4', 'Regina': 'Sgabbata', 'Scorte': '—', 'Trattamento / Note audio': 'Tutto regolare' }, rawLine: '5,78,4,Sgabbata,—,Tutto regolare' },
+        { id: 'rep_1798564765983_75dt', site_id: 'pagliariello', hive_id: '48', date: '2026-12-15', operation: '48', note: 'Dopo bilanciamento sta bene; può andare avanti', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '6', 'N° Arnia': '48', 'Telai api': '1.5-2', 'Regina': 'Due belle rose di covata opercolata', 'Scorte': 'Abbondanti (candito presente)', 'Trattamento / Note audio': 'Dopo bilanciamento sta bene; può andare avanti' }, rawLine: '6,48,1.5-2,Due belle rose di covata opercolata,Abbondanti (candito presente),Dopo bilanciamento sta bene; può andare avanti' },
+        { id: 'rep_1798564765984_dja1', site_id: 'pagliariello', hive_id: '70', date: '2026-12-15', operation: '70', note: 'Segnata da trattare ora insieme alla 92', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '7', 'N° Arnia': '70', 'Telai api': '4', 'Regina': 'Covando (covata bellissima)', 'Scorte': 'Tantissime (lasciata senza candito)', 'Trattamento / Note audio': 'Segnata da trattare ora insieme alla 92' }, rawLine: '7,70,4,Covando (covata bellissima),Tantissime (lasciata senza candito),Segnata da trattare ora insieme alla 92' },
+        { id: 'rep_1798564765984_7laj', site_id: 'pagliariello', hive_id: '87', date: '2026-12-15', operation: '87', note: 'Tutto regolare', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '8', 'N° Arnia': '87', 'Telai api': '3.5', 'Regina': 'Sgabbata', 'Scorte': 'Medie', 'Trattamento / Note audio': 'Tutto regolare' }, rawLine: '8,87,3.5,Sgabbata,Medie,Tutto regolare' },
+        { id: 'rep_1798564765984_f8dd', site_id: 'pagliariello', hive_id: '68', date: '2026-12-15', operation: '68', note: 'Uccisa una vergine', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '9', 'N° Arnia': '68', 'Telai api': '4-5', 'Regina': 'Sgabbata', 'Scorte': 'Buone', 'Trattamento / Note audio': 'Uccisa una vergine' }, rawLine: '9,68,4-5,Sgabbata,Buone,Uccisa una vergine' },
+        { id: 'rep_1798564765984_629q', site_id: 'pagliariello', hive_id: '92', date: '2026-12-15', operation: '92', note: 'Sta benissimo; trattare ora insieme alla 70', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '10', 'N° Arnia': '92', 'Telai api': '4-5', 'Regina': 'Covata compattissima con polline', 'Scorte': 'Candito presente', 'Trattamento / Note audio': 'Sta benissimo; trattare ora insieme alla 70' }, rawLine: '10,92,4-5,Covata compattissima con polline,Candito presente,Sta benissimo; trattare ora insieme alla 70' },
+        { id: 'rep_1798564765984_1igs', site_id: 'pagliariello', hive_id: '37', date: '2026-12-15', operation: '37', note: 'Polline nuovo ovunque', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '12', 'N° Arnia': '37', 'Telai api': '4-5', 'Regina': 'Covata bella', 'Scorte': 'Non abbondanti (messo 1 di scorta esterno e candito)', 'Trattamento / Note audio': 'Polline nuovo ovunque' }, rawLine: '12,37,4-5,Covata bella,Non abbondanti (messo 1 di scorta esterno e candito),Polline nuovo ovunque' },
+        { id: 'rep_1798564765984_5gza', site_id: 'pagliariello', hive_id: '94', date: '2026-12-15', operation: '94', note: 'Trattiamo dopo', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '13', 'N° Arnia': '94', 'Telai api': '4', 'Regina': 'Sgabbata (non vista vergine)', 'Scorte': 'Non tantissime (metto candito per sicurezza)', 'Trattamento / Note audio': 'Trattiamo dopo' }, rawLine: '13,94,4,Sgabbata (non vista vergine),Non tantissime (metto candito per sicurezza),Trattiamo dopo' },
+        { id: 'rep_1798564765984_55y5', site_id: 'pagliariello', hive_id: '59', date: '2026-12-15', operation: '59', note: 'Tutto ok', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '14', 'N° Arnia': '59', 'Telai api': '5-6', 'Regina': 'Sgabbata', 'Scorte': 'Abbondanti', 'Trattamento / Note audio': 'Tutto ok' }, rawLine: '14,59,5-6,Sgabbata,Abbondanti,Tutto ok' },
+        { id: 'rep_1798564765984_ek8z', site_id: 'pagliariello', hive_id: '14B vecchia numerazione', date: '2026-12-15', operation: '14B vecchia numerazione', note: 'Importazione polline incredibile; ok', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '15', 'N° Arnia': '14B vecchia numerazione', 'Telai api': '5', 'Regina': 'Sta covando', 'Scorte': '—', 'Trattamento / Note audio': 'Importazione polline incredibile; ok' }, rawLine: '15,14B vecchia numerazione,5,Sta covando,—,Importazione polline incredibile; ok' },
+        { id: 'rep_1798564765984_m67y', site_id: 'pagliariello', hive_id: 'Sciame 13', date: '2026-12-15', operation: 'Sciame 13', note: 'Facciamo anche un trattamento; ok', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '16', 'N° Arnia': 'Sciame 13', 'Telai api': '3+', 'Regina': 'Covando su 2 telai (esteso)', 'Scorte': 'Presenti (mettiamo candito)', 'Trattamento / Note audio': 'Facciamo anche un trattamento; ok' }, rawLine: '16,Sciame 13,3+,Covando su 2 telai (esteso),Presenti (mettiamo candito),Facciamo anche un trattamento; ok' },
+        { id: 'rep_1798564765984_h0q3', site_id: 'pagliariello', hive_id: 'Sciame 24', date: '2026-12-15', operation: 'Sciame 24', note: 'Tutto ok', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '17', 'N° Arnia': 'Sciame 24', 'Telai api': '2.5', 'Regina': 'Sgabbata', 'Scorte': 'Poche/medie (mettiamo candito)', 'Trattamento / Note audio': 'Tutto ok' }, rawLine: '17,Sciame 24,2.5,Sgabbata,Poche/medie (mettiamo candito),Tutto ok' },
+        { id: 'rep_1798564765984_l5nm', site_id: 'pagliariello', hive_id: 'Sciame 28', date: '2026-12-15', operation: 'Sciame 28', note: 'Situazione bella; attenzione allo sgabbio', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '21', 'N° Arnia': 'Sciame 28', 'Telai api': '4+', 'Regina': 'Sgabbata (volata ma recuperata e rimessa in arnia)', 'Scorte': 'Messo candito', 'Trattamento / Note audio': 'Situazione bella; attenzione allo sgabbio' }, rawLine: '21,Sciame 28,4+,Sgabbata (volata ma recuperata e rimessa in arnia),Messo candito,Situazione bella; attenzione allo sgabbio' },
+        { id: 'rep_1798564765984_j6eq', site_id: 'pagliariello', hive_id: 'Sciame 55', date: '2026-12-15', operation: 'Sciame 55', note: 'Tutto ok; valutare gestione per covata estesa', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '22', 'N° Arnia': 'Sciame 55', 'Telai api': '4', 'Regina': 'Covata estrema ed estesissima', 'Scorte': 'Abbondanti (candito presente)', 'Trattamento / Note audio': 'Tutto ok; valutare gestione per covata estesa' }, rawLine: '22,Sciame 55,4,Covata estrema ed estesissima,Abbondanti (candito presente),Tutto ok; valutare gestione per covata estesa' },
+        { id: 'rep_1798564765984_0cjx', site_id: 'pagliariello', hive_id: 'Sciame 64', date: '2026-12-15', operation: 'Sciame 64', note: 'Tutto ok', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '23', 'N° Arnia': 'Sciame 64', 'Telai api': '2.5', 'Regina': 'Sgabbata', 'Scorte': '—', 'Trattamento / Note audio': 'Tutto ok' }, rawLine: '23,Sciame 64,2.5,Sgabbata,—,Tutto ok' },
+        { id: 'rep_1798564765984_sb5s', site_id: 'pagliariello', hive_id: 'Sciame 57', date: '2026-12-15', operation: 'Sciame 57', note: 'Ce la può fare tranquillamente', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '24', 'N° Arnia': 'Sciame 57', 'Telai api': '1.5', 'Regina': 'Covata compatta (giusta)', 'Scorte': 'Medio-buone (candito presente)', 'Trattamento / Note audio': 'Ce la può fare tranquillamente' }, rawLine: '24,Sciame 57,1.5,Covata compatta (giusta),Medio-buone (candito presente),Ce la può fare tranquillamente' },
+        { id: 'rep_1798564765984_7kiy', site_id: 'pagliariello', hive_id: 'Sciame 66', date: '2026-12-15', operation: 'Sciame 66', note: 'Monitorare scorte', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '25', 'N° Arnia': 'Sciame 66', 'Telai api': '2', 'Regina': 'Covata estesa su 1 telaio', 'Scorte': 'Non tantissime (messa busta candito)', 'Trattamento / Note audio': 'Monitorare scorte' }, rawLine: '25,Sciame 66,2,Covata estesa su 1 telaio,Non tantissime (messa busta candito),Monitorare scorte' },
+        { id: 'rep_1798564765984_8c0l', site_id: 'pagliariello', hive_id: '88', date: '2026-12-15', operation: '88', note: 'Ce la può tranquillamente fare', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '26', 'N° Arnia': '88', 'Telai api': '2', 'Regina': 'In recupero (aumentata popolosità)', 'Scorte': 'Tanto polline nuovo', 'Trattamento / Note audio': 'Ce la può tranquillamente fare' }, rawLine: '26,88,2,In recupero (aumentata popolosità),Tanto polline nuovo,Ce la può tranquillamente fare' },
+        { id: 'rep_1798564765984_dtxb', site_id: 'pagliariello', hive_id: 'Sciame 53', date: '2026-12-15', operation: 'Sciame 53', note: 'Tutto ok', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '27', 'N° Arnia': 'Sciame 53', 'Telai api': '3', 'Regina': 'Sgabbata', 'Scorte': 'Non tantissime (metto candito)', 'Trattamento / Note audio': 'Tutto ok' }, rawLine: '27,Sciame 53,3,Sgabbata,Non tantissime (metto candito),Tutto ok' },
+        { id: 'rep_1798564765984_zz0r', site_id: 'pagliariello', hive_id: 'Sciame 8', date: '2026-12-15', operation: 'Sciame 8', note: 'Rimettere candito alla prossima visita', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '28', 'N° Arnia': 'Sciame 8', 'Telai api': '3+', 'Regina': 'Sgabbata', 'Scorte': 'Importazione miele nuovo; candito quasi finito', 'Trattamento / Note audio': 'Rimettere candito alla prossima visita' }, rawLine: '28,Sciame 8,3+,Sgabbata,Importazione miele nuovo; candito quasi finito,Rimettere candito alla prossima visita' },
+        { id: 'rep_1798564765984_thkv', site_id: 'pagliariello', hive_id: '3', date: '2026-12-15', operation: '3', note: 'Trattiamo', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '29', 'N° Arnia': '3', 'Telai api': '5 (3 coperti)', 'Regina': 'Covando esteso', 'Scorte': 'Medio-buone (mettiamo candito)', 'Trattamento / Note audio': 'Trattiamo' }, rawLine: '29,3,5 (3 coperti),Covando esteso,Medio-buone (mettiamo candito),Trattiamo' },
+        { id: 'rep_1798564765984_mdae', site_id: 'pagliariello', hive_id: '56', date: '2026-12-15', operation: '56', note: 'Trattare a zero', operator: 'Cosimo, Orazio', rawRow: { 'Riga': '30', 'N° Arnia': '56', 'Telai api': '—', 'Regina': 'Bloccata (unica bloccata)', 'Scorte': 'Medio-buone (messo candito)', 'Trattamento / Note audio': 'Trattare a zero' }, rawLine: '30,56,—,Bloccata (unica bloccata),Medio-buone (messo candito),Trattare a zero' }
+      ],
+      reportBatches: [
+        {
+          id: 'batch_1798561713782',
+          createdAt: '2026-12-29T16:28:33.782Z',
+          date: '2026-12-15',
+          site_id: 'centola',
+          siteName: 'centola',
+          operator: 'Massimiliano,Cosimo',
+          appliedCount: 28,
+          totalCount: 28,
+          rows: [
+            { lineNum: 1, matched: true, date: '2026-12-15', hive_id: '17', operation: '17', note: 'SI', rawRow: { '#': '1', 'N. arnia': '17', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Covata non estesa sotto; regina vista', 'N. telai': '—', 'Consistenza scorte': 'Poco accumulo di miele', 'Candito / Trattamento': 'Gocciolato', 'Varie': 'Qualche ape sui 3 telai centrali del melario', 'Interventi': '—' } },
+            { lineNum: 2, matched: true, date: '2026-12-15', hive_id: '53', operation: '53', note: 'SI', rawRow: { '#': '2', 'N. arnia': '53', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Poca covata nel nido; regina vista', 'N. telai': '—', 'Consistenza scorte': 'Tanto miele nuovo al centro del nido; accumulo di miele nei telai', 'Candito / Trattamento': 'Gocciolato', 'Varie': 'Più api nel melario (3–4 telai centrali)', 'Interventi': '—' } },
+            { lineNum: 3, matched: true, date: '2026-12-15', hive_id: '23', operation: '23', note: 'SI', rawRow: { '#': '3', 'N. arnia': '23', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Regina vista', 'N. telai': '4–5 (stimati)', 'Consistenza scorte': 'Miele sotto nel nido', 'Candito / Trattamento': 'Nessun gocciolato', 'Varie': 'Sul blocco; melario non presidiato', 'Interventi': '—' } },
+            { lineNum: 4, matched: true, date: '2026-12-15', hive_id: '29', operation: '29', note: 'SI', rawRow: { '#': '4', 'N. arnia': '29', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Pochissimo residuo di covata per colata (qualche cella); regina vista', 'N. telai': '—', 'Consistenza scorte': 'Nessun miele; accumulo sotto', 'Candito / Trattamento': 'Gocciolato quasi a zero', 'Varie': 'Qualche ape sui 3 centrali del melario', 'Interventi': '—' } },
+            { lineNum: 5, matched: true, date: '2026-12-15', hive_id: '7', operation: '7', note: '', rawRow: { '#': '5', 'N. arnia': '7', 'Vista regina (SI/NO)': '—', 'Ovetto / Covata / Celle reali': 'Piccolo residuo per colata', 'N. telai': '—', 'Consistenza scorte': 'Miele in accumulo sotto; nessuno nel melario (o schizzo)', 'Candito / Trattamento': 'Gocciolato quasi a zero', 'Varie': 'Resto uguale', 'Interventi': '—' } },
+            { lineNum: 6, matched: true, date: '2026-12-15', hive_id: '91', operation: '91', note: 'SI', rawRow: { '#': '6', 'N. arnia': '91', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Regina vista, non sta covando', 'N. telai': '5', 'Consistenza scorte': 'Piccolissimo accumulo di miele nel melario', 'Candito / Trattamento': 'Trattata leggero', 'Varie': 'Melario sopra; solita situazione', 'Interventi': '—' } },
+            { lineNum: 7, matched: true, date: '2026-12-15', hive_id: '63', operation: '63', note: 'SI', rawRow: { '#': '7', 'N. arnia': '63', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Regina vista, non stava covando', 'N. telai': '6+ (almeno)', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Gocciolato a zero', 'Varie': 'Molte più api nel melario', 'Interventi': 'Messo uno da melario; solita situazione' } },
+            { lineNum: 8, matched: true, date: '2026-12-15', hive_id: '66', operation: '66', note: '', rawRow: { '#': '8', 'N. arnia': '66', 'Vista regina (SI/NO)': '—', 'Ovetto / Covata / Celle reali': '—', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': '—', 'Varie': 'Probabile orfana; non molte api', 'Interventi': 'Messa covata dall\'arnia 30' } },
+            { lineNum: 9, matched: true, date: '2026-12-15', hive_id: '30', operation: '30', note: 'SI', rawRow: { '#': '9', 'N. arnia': '30', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Regina che cova', 'N. telai': '—', 'Consistenza scorte': 'Un po\' più di miele nel melario', 'Candito / Trattamento': '—', 'Varie': 'Su 2; nido come le altre', 'Interventi': '—' } },
+            { lineNum: 10, matched: true, date: '2026-12-15', hive_id: '3B', operation: '3B', note: '', rawRow: { '#': '10', 'N. arnia': '3B', 'Vista regina (SI/NO)': '—', 'Ovetto / Covata / Celle reali': 'Stava covando; aperto', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Gocciolato', 'Varie': 'Resto come le altre', 'Interventi': '—' } },
+            { lineNum: 11, matched: true, date: '2026-12-15', hive_id: '8', operation: '8', note: '', rawRow: { '#': '11', 'N. arnia': '8', 'Vista regina (SI/NO)': '—', 'Ovetto / Covata / Celle reali': 'Sta iniziando a covare', 'N. telai': '—', 'Consistenza scorte': 'Un po\' più di miele nel melario', 'Candito / Trattamento': 'Nessun gocciolato (per popolazione)', 'Varie': 'Popolazione nel nido più scarsa; solita cosa', 'Interventi': 'Messo telaio del melario nel nido' } },
+            { lineNum: 12, matched: true, date: '2026-12-15', hive_id: '55', operation: '55', note: 'SI', rawRow: { '#': '12', 'N. arnia': '55', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': '2 di covata (1 residuo per colata, 1 fresca); regina vista', 'N. telai': '6+ (almeno)', 'Consistenza scorte': 'Api nel melario stanno accumulando', 'Candito / Trattamento': '—', 'Varie': 'La più popolosa dell\'apiario', 'Interventi': 'Messo un telaio di melario nel nido' } },
+            { lineNum: 13, matched: true, date: '2026-12-15', hive_id: '35', operation: '35', note: 'SI', rawRow: { '#': '13', 'N. arnia': '35', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Regina cova su 2', 'N. telai': '—', 'Consistenza scorte': 'Zero accumulo nel melario', 'Candito / Trattamento': 'Gocciolato (dimenticato all\'inizio)', 'Varie': 'Qualche ape nel melario', 'Interventi': '—' } },
+            { lineNum: 14, matched: true, date: '2026-12-15', hive_id: '18', operation: '18', note: 'SI', rawRow: { '#': '14', 'N. arnia': '18', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Residuo di covata; regina vista', 'N. telai': '—', 'Consistenza scorte': 'Livello scorte e miele come le altre', 'Candito / Trattamento': 'Trattamento', 'Varie': 'Come le altre', 'Interventi': '—' } },
+            { lineNum: 15, matched: true, date: '2026-12-15', hive_id: '14 vecchia numerazione', operation: '14 vecchia numerazione', note: 'NO', rawRow: { '#': '15', 'N. arnia': '14 vecchia numerazione', 'Vista regina (SI/NO)': 'NO', 'Ovetto / Covata / Celle reali': 'Residuo di covata; regina non vista', 'N. telai': '—', 'Consistenza scorte': 'Accumulo sempre buono', 'Candito / Trattamento': 'Gocciolato', 'Varie': 'Qualche ape in più nel melario', 'Interventi': '—' } },
+            { lineNum: 16, matched: true, date: '2026-12-15', hive_id: '36', operation: '36', note: 'NO', rawRow: { '#': '16', 'N. arnia': '36', 'Vista regina (SI/NO)': 'NO', 'Ovetto / Covata / Celle reali': 'Residuo di covata; regina non vista all\'inizio, poi vista', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Gocciolato', 'Varie': 'Solita situazione', 'Interventi': '—' } },
+            { lineNum: 17, matched: true, date: '2026-12-15', hive_id: '52', operation: '52', note: 'SI', rawRow: { '#': '17', 'N. arnia': '52', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Residuo di covata; regina vista', 'N. telai': '—', 'Consistenza scorte': 'Senza accumulo nel melario', 'Candito / Trattamento': 'Gocciolato', 'Varie': 'Solita situazione; un po\' più api nel melario', 'Interventi': '—' } },
+            { lineNum: 18, matched: true, date: '2026-12-15', hive_id: '13 vecchia numerazione', operation: '13 vecchia numerazione', note: '', rawRow: { '#': '18', 'N. arnia': '13 vecchia numerazione', 'Vista regina (SI/NO)': '—', 'Ovetto / Covata / Celle reali': 'Non c\'è covata', 'N. telai': '—', 'Consistenza scorte': 'Scorte abbondanti (come sempre)', 'Candito / Trattamento': 'Non trattata (poco gocciolato)', 'Varie': 'Lo stesso; lasciamo per adesso così; solita situazione', 'Interventi': '—' } },
+            { lineNum: 19, matched: true, date: '2026-12-15', hive_id: '26', operation: '26', note: 'NO', rawRow: { '#': '19', 'N. arnia': '26', 'Vista regina (SI/NO)': 'NO', 'Ovetto / Covata / Celle reali': 'Residuo di opercolata; regina non vista', 'N. telai': '—', 'Consistenza scorte': 'Scorte non tolte perché coprivano tutte', 'Candito / Trattamento': 'Trattamento', 'Varie': 'Solita situazione; un po\' più api nel nido', 'Interventi': 'Messo comunque uno da melario' } },
+            { lineNum: 20, matched: true, date: '2026-12-15', hive_id: '84', operation: '84', note: 'NO', rawRow: { '#': '20', 'N. arnia': '84', 'Vista regina (SI/NO)': 'NO', 'Ovetto / Covata / Celle reali': 'Sta covando; regina non vista', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Trattata', 'Varie': 'Solita situazione', 'Interventi': '—' } },
+            { lineNum: 21, matched: true, date: '2026-12-15', hive_id: '1C blu', operation: '1C blu', note: 'NO', rawRow: { '#': '21', 'N. arnia': '1C blu', 'Vista regina (SI/NO)': 'NO', 'Ovetto / Covata / Celle reali': 'Sta covando (non vista fresca, più che altro residui); regina non vista', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Trattamento', 'Varie': 'Più api nel melario', 'Interventi': '—' } },
+            { lineNum: 22, matched: true, date: '2026-12-15', hive_id: '27', operation: '27', note: 'SI', rawRow: { '#': '22', 'N. arnia': '27', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Regina sta covando, estesa su telaio di fresca', 'N. telai': '—', 'Consistenza scorte': 'Scorte abbondanti', 'Candito / Trattamento': '—', 'Varie': 'Solita situazione; qualche ape in più nel melario', 'Interventi': '—' } },
+            { lineNum: 23, matched: true, date: '2026-12-15', hive_id: '34', operation: '34', note: 'NO', rawRow: { '#': '23', 'N. arnia': '34', 'Vista regina (SI/NO)': 'NO', 'Ovetto / Covata / Celle reali': 'Regina non vista (dovrebbe esserci)', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Non trattata', 'Varie': 'Situazione come le altre', 'Interventi': '—' } },
+            { lineNum: 24, matched: true, date: '2026-12-15', hive_id: '76', operation: '76', note: 'SI', rawRow: { '#': '24', 'N. arnia': '76', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'In blocco; regina vista', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Nessun trattamento', 'Varie': 'Situazione come le altre', 'Interventi': '—' } },
+            { lineNum: 25, matched: true, date: '2026-12-15', hive_id: '57', operation: '57', note: 'SI', rawRow: { '#': '25', 'N. arnia': '57', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'In blocco; regina vista', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Non trattata', 'Varie': 'Situazione come le altre', 'Interventi': '—' } },
+            { lineNum: 26, matched: true, date: '2026-12-15', hive_id: '5', operation: '5', note: '', rawRow: { '#': '26', 'N. arnia': '5', 'Vista regina (SI/NO)': '—', 'Ovetto / Covata / Celle reali': 'Residuo di opercolata e covata fresca; larvette di qualche giorno', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Trattamento / gocciolato (ultimo trattamento)', 'Varie': '2 regine (una verde, una feconda)', 'Interventi': '—' } },
+            { lineNum: 27, matched: true, date: '2026-12-15', hive_id: '49', operation: '49', note: 'SI', rawRow: { '#': '27', 'N. arnia': '49', 'Vista regina (SI/NO)': 'SI', 'Ovetto / Covata / Celle reali': 'Residuo di opercolata (qualche cella); regina presente', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Non trattata (non c\'erano più soli)', 'Varie': 'Solita situazione', 'Interventi': '—' } },
+            { lineNum: 28, matched: true, date: '2026-12-15', hive_id: '81', operation: '81', note: '', rawRow: { '#': '28', 'N. arnia': '81', 'Vista regina (SI/NO)': '—', 'Ovetto / Covata / Celle reali': 'In blocco', 'N. telai': '—', 'Consistenza scorte': '—', 'Candito / Trattamento': 'Nessun trattamento', 'Varie': 'Solita situazione come le altre', 'Interventi': '—' } }
+          ]
+        }
+      ]
+    };
+
+    let state = loadState();
+    let lastParsedReportRows = [];
+    let pendingImputeRowIndex = null;
+    let isUnlocked = false;
+    let secretTapCount = 0;
+    let secretTapTimer = null;
+    let currentArniaFilter = 'all';
+    let currentApiarioFilter = 'all';
+    let currentArnieSearch = '';
+    let toastTimer = null;
+
+    let selectedCell = null;
+    let moveSource = null;
+    let draggedCell = null;
+    let viewMode = 'auto';
+    let newSitePreset = 'single';
+    let searchQuery = '';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.arnie) && parsed.sites && Object.keys(parsed.sites).length > 0) {
+            if (!Array.isArray(parsed.reports)) parsed.reports = [];
+            if (!Array.isArray(parsed.reportBatches)) parsed.reportBatches = [];
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function getActiveSite() {
+      return state.sites[state.activeSiteId] || Object.values(state.sites)[0];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+    }
+
+    function updateAdminUi() {
+      document.getElementById('btn-lock-admin')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('btn-export-backup')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('btn-import-backup')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('tab-btn-arnie')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('tab-btn-report')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('report-batches-card')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('btn-reset-site')?.classList.toggle('hidden', !isUnlocked);
+      const subtitle = document.getElementById('header-subtitle');
+      if (subtitle) {
+        subtitle.textContent = isUnlocked ? 'Gestione completa Admin • Arnie, Mappe & Report' : 'Dashboard & Mappe Apiari';
+      }
+      if (!isUnlocked && (
+        !document.getElementById('tab-report')?.classList.contains('hidden') ||
+        !document.getElementById('tab-arnie')?.classList.contains('hidden')
+      )) {
+        switchTab('dashboard');
+        return;
+      }
+      renderArnie();
+    }
+
+    function exportFullBackup() {
+      if (!isUnlocked) return;
+      const backupPayload = {
+        app: 'hAppy Apiario',
+        exportedAt: new Date().toISOString(),
+        version: 1,
+        state
+      };
+      const json = JSON.stringify(backupPayload, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `happy_backup_${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON esportato');
+    }
+
+    function importFullBackup(event) {
+      if (!isUnlocked) return;
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(String(ev.target.result || ''));
+          const nextState = parsed && parsed.state ? parsed.state : parsed;
+          if (!nextState || !nextState.sites || typeof nextState.sites !== 'object' || Object.keys(nextState.sites).length === 0) {
+            showToast('File di backup non valido');
+            return;
+          }
+          state = nextState;
+          if (!state.activeSiteId || !state.sites[state.activeSiteId]) {
+            state.activeSiteId = Object.keys(state.sites)[0];
+          }
+          if (!Array.isArray(state.arnie)) state.arnie = [];
+          if (!Array.isArray(state.unassigned)) state.unassigned = [];
+          if (!Array.isArray(state.reports)) state.reports = [];
+          if (!Array.isArray(state.reportBatches)) state.reportBatches = [];
+          saveState();
+          renderDashboard();
+          renderArnie();
+          renderMappeAll();
+          showToast(`Backup ripristinato da "${file.name}"`);
+        } catch (err) {
+          showToast('Errore nella lettura del backup JSON');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function handleSecretAdminTap() {
+      secretTapCount += 1;
+      clearTimeout(secretTapTimer);
+      if (secretTapCount >= 4) {
+        secretTapCount = 0;
+        if (isUnlocked) {
+          showToast('Modalità Admin già attiva');
+        } else {
+          document.getElementById('modal-admin-pin')?.classList.remove('hidden');
+          const input = document.getElementById('admin-pin-input');
+          if (input) { input.value = ''; input.focus(); }
+        }
+        return;
+      }
+      secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1200);
+    }
+
+    function closeAdminPinModal() {
+      document.getElementById('modal-admin-pin')?.classList.add('hidden');
+    }
+
+    function submitAdminPin(e) {
+      e.preventDefault();
+      const val = (document.getElementById('admin-pin-input')?.value || '').trim();
+      if (val === ADMIN_PIN) {
+        isUnlocked = true;
+        closeAdminPinModal();
+        updateAdminUi();
+        showToast('Modalità Admin sbloccata');
+      } else {
+        showToast('PIN errato');
+      }
+    }
+
+    function lockAdmin() {
+      isUnlocked = false;
+      updateAdminUi();
+      showToast('Modalità Admin bloccata');
+    }
+
+    function typeBadgeClass(tipo) {
+      if (tipo === 'CUB') return 'bg-sky-100 text-sky-900 border-sky-300';
+      if (tipo === 'SC') return 'bg-amber-100 text-amber-950 border-amber-300';
+      return 'bg-slate-100 text-slate-800 border-slate-300';
+    }
+
+    function switchTab(tab) {
+      if ((tab === 'report' || tab === 'arnie') && !isUnlocked) return;
+      ['dashboard', 'arnie', 'mappe', 'report'].forEach(t => {
+        document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (btn) {
+          if (t === tab) {
+            btn.className = 'tab-btn px-3.5 py-1.5 rounded-xl text-xs font-black bg-amber-400 text-slate-950 transition';
+          } else {
+            btn.className = 'tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition';
+          }
+        }
+      });
+      if (tab === 'dashboard') renderDashboard();
+      if (tab === 'arnie') renderArnie();
+      if (tab === 'mappe') renderMappeAll();
+      if (tab === 'report') renderReportTab();
+    }
+
+    function setArniaFilter(filter) {
+      currentArniaFilter = filter;
+      document.querySelectorAll('.arnie-filter-btn').forEach(btn => {
+        const label = btn.textContent.trim();
+        const isActive = (filter === 'all' && label === 'Tutte') || label === filter;
+        btn.classList.toggle('ring-2', isActive);
+        btn.classList.toggle('ring-amber-400', isActive);
+      });
+      renderArnie();
+    }
+
+    function setApiarioFilter(siteId) {
+      currentApiarioFilter = siteId || 'all';
+      renderArnie();
+    }
+
+    function setArnieSearch(val) {
+      currentArnieSearch = String(val || '').trim();
+      document.getElementById('arnie-search-clear')?.classList.toggle('hidden', !currentArnieSearch);
+      renderArnie();
+    }
+
+    function clearArnieSearch() {
+      currentArnieSearch = '';
+      const input = document.getElementById('arnie-search-input');
+      if (input) { input.value = ''; input.focus(); }
+      document.getElementById('arnie-search-clear')?.classList.add('hidden');
+      renderArnie();
+    }
+
+    function mapTypeToCode(type) {
+      const t = String(type || '').trim().toLowerCase();
+      if (t === 'cub' || t.includes('cub')) return 'CUB';
+      if (t === 'sc' || t.includes('sciame') || t.includes('polistirolo')) return 'SC';
+      return 'STD';
+    }
+
+    function getArnieFromMappe() {
+      const result = [];
+      Object.values(state.sites || {}).forEach(site => {
+        const isCentola = String(site.name || site.site_id || '').toLowerCase().includes('centola');
+        (site.placements || []).forEach(p => {
+          const histText = getHiveHistoryText(site.site_id, p.hive_id);
+          const flags = normalizeHiveFlags(p.flags, `${p.note || ''} ${histText}`);
+          if (isCentola && flags.melari < 1) flags.melari = 1;
+          result.push({
+            site_id: site.site_id,
+            apiario: site.name,
+            fila: p.row,
+            postazione: p.col,
+            codice: p.hive_id,
+            tipo: mapTypeToCode(p.type),
+            tipoLabel: p.type || 'Portichetto',
+            note: p.note || '',
+            flags
+          });
+        });
+      });
+      return result.sort((a, b) => a.apiario.localeCompare(b.apiario) || a.fila - b.fila || a.postazione - b.postazione);
+    }
+
+    function getHiveHistoryText(siteId, hiveCode) {
+      return getHiveHistory(siteId, hiveCode).map(h => {
+        const rawVals = h.rawRow && typeof h.rawRow === 'object' ? Object.values(h.rawRow).join(' ') : '';
+        return `${h.operation || ''} ${h.note || ''} ${rawVals}`;
+      }).join(' ');
+    }
+
+    function detectFlagsFromText(text) {
+      const t = String(text || '').toLowerCase();
+      const alert = /\b(alert|attenzione|problema|manca|mancante|orfana|debole|saccheggio|malattia|anomalia|morta|vuota)\b/i.test(t) || t.includes('⚠');
+      const celle = /\b(celle?\s*real[ie]|fa\s*celle|sciamatur[ae]|cella\s*reale)\b/i.test(t) || t.includes('👑');
+      const ingabbiata = /\b(ingabbiat[ae]|gabbiett[ae]|gabbia|confinat[ae])\b/i.test(t) || t.includes('🔒');
+      let melari = 0;
+      const melMatch = t.match(/(\d+)\s*melari[oi]?/i);
+      if (melMatch) melari = parseInt(melMatch[1], 10) || 0;
+      else if (/\bmelari[oi]?\b/i.test(t)) melari = 1;
+      let kg = 0;
+      const kgMatch = t.match(/(\d+(?:[.,]\d+)?)\s*kg\b/i);
+      if (kgMatch) kg = parseFloat(kgMatch[1].replace(',', '.')) || 0;
+      return { alert, celle, ingabbiata, melari, kg };
+    }
+
+    function normalizeHiveFlags(existingFlags, noteText) {
+      const base = existingFlags && typeof existingFlags === 'object'
+        ? {
+            alert: !!existingFlags.alert,
+            celle: !!existingFlags.celle,
+            ingabbiata: !!existingFlags.ingabbiata,
+            melari: Number(existingFlags.melari) || 0,
+            kg: Number(existingFlags.kg) || 0
+          }
+        : { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 };
+      const auto = detectFlagsFromText(noteText);
+      return {
+        alert: base.alert || auto.alert,
+        celle: base.celle || auto.celle,
+        ingabbiata: base.ingabbiata || auto.ingabbiata,
+        melari: base.melari > 0 ? base.melari : auto.melari,
+        kg: base.kg > 0 ? base.kg : auto.kg
+      };
+    }
+
+    function renderHiveFlagsHtml(flags, compact = false) {
+      if (!flags) return '';
+      const chips = [];
+      const pad = compact ? 'px-1 py-0.5 text-[9px]' : 'px-1.5 py-0.5 text-[10px]';
+      if (flags.alert) chips.push(`<span title="Alert generico" class="${pad} rounded bg-rose-100 text-rose-800 border border-rose-300 font-black">⚠️</span>`);
+      if (flags.celle) chips.push(`<span title="Regina fa celle reali" class="${pad} rounded bg-amber-100 text-amber-900 border border-amber-300 font-black">👑</span>`);
+      if (flags.ingabbiata) chips.push(`<span title="Regina ingabbiata" class="${pad} rounded bg-slate-800 text-white border border-slate-700 font-black">🔒</span>`);
+      if (flags.melari > 0) chips.push(`<span title="Melari presenti" class="${pad} rounded bg-sky-100 text-sky-900 border border-sky-300 font-black">📦 ${flags.melari}</span>`);
+      if (flags.kg > 0) chips.push(`<span title="Miele prodotto" class="${pad} rounded bg-emerald-100 text-emerald-900 border border-emerald-300 font-black">🍯 ${flags.kg}kg</span>`);
+      if (!chips.length) return '';
+      return `<div class="flex flex-wrap items-center gap-1 mt-1">${chips.join('')}</div>`;
+    }
+
+    function renderDashboard() {
+      const arnie = getArnieFromMappe();
+      const caged = arnie.filter(a => a.flags && a.flags.ingabbiata);
+      const totalKg = arnie.reduce((sum, a) => sum + ((a.flags && Number(a.flags.kg)) || 0), 0);
+
+      document.getElementById('kpi-total-arnie').textContent = arnie.length;
+      document.getElementById('kpi-total-apiari').textContent = Object.keys(state.sites || {}).length;
+      document.getElementById('kpi-total-caged').textContent = caged.length;
+      document.getElementById('kpi-total-kg').textContent = Math.round(totalKg * 10) / 10;
+
+      const byType = { STD: 0, CUB: 0, SC: 0 };
+      arnie.forEach(a => { byType[a.tipo] = (byType[a.tipo] || 0) + 1; });
+      const dashTypes = document.getElementById('dash-types');
+      if (dashTypes) {
+        dashTypes.innerHTML = [
+          { code: 'STD', label: 'Portichetto (STD)', count: byType.STD },
+          { code: 'CUB', label: 'Cubica (CUB)', count: byType.CUB },
+          { code: 'SC', label: 'Sciame (SC)', count: byType.SC }
+        ].map(t => `
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="px-2 py-0.5 rounded-lg border ${typeBadgeClass(t.code)}">${t.label}</span>
+            <span class="font-black text-slate-900">${t.count}</span>
+          </div>
+        `).join('');
+      }
+
+      const dashApiari = document.getElementById('dash-apiari');
+      if (dashApiari) {
+        dashApiari.innerHTML = Object.values(state.sites || {}).map(s => `
+          <div class="flex items-center justify-between text-xs font-bold border-b border-slate-100 pb-1.5">
+            <span class="text-slate-800">${escapeHtml(s.name)}</span>
+            <span class="font-black text-slate-900">${(s.placements || []).length} arnie</span>
+          </div>
+        `).join('');
+      }
+
+      const dashAlerts = document.getElementById('dash-alerts');
+      if (dashAlerts) {
+        dashAlerts.innerHTML = caged.length
+          ? caged.map(a => `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 font-bold text-amber-900">🔒 ${escapeHtml(a.codice)} — ${escapeHtml(a.apiario)} (F${a.fila}-P${String(a.postazione).padStart(2, '0')})</div>`).join('')
+          : '<p class="text-slate-400 font-semibold">Nessuna regina attualmente ingabbiata.</p>';
+      }
+    }
+
+    function renderArnie() {
+      const apiarioSelect = document.getElementById('arnie-apiario-filter');
+      if (apiarioSelect) {
+        const sites = Object.values(state.sites || {});
+        if (currentApiarioFilter !== 'all' && !state.sites[currentApiarioFilter]) {
+          currentApiarioFilter = 'all';
+        }
+        apiarioSelect.innerHTML = `<option value="all">Tutti gli apiari</option>` +
+          sites.map(s => `<option value="${escapeHtml(s.site_id)}">${escapeHtml(s.name)}</option>`).join('');
+        apiarioSelect.value = currentApiarioFilter;
+      }
+
+      const all = getArnieFromMappe();
+      const q = currentArnieSearch.toLowerCase();
+      const filtered = all.filter(a => {
+        if (currentApiarioFilter !== 'all' && a.site_id !== currentApiarioFilter) return false;
+        if (currentArniaFilter !== 'all' && a.tipo !== currentArniaFilter) return false;
+        if (q) {
+          const coord = `f${a.fila}-p${String(a.postazione).padStart(2, '0')}`;
+          const matchCode = String(a.codice || '').toLowerCase().includes(q);
+          const matchNote = String(a.note || '').toLowerCase().includes(q);
+          const matchApiario = String(a.apiario || '').toLowerCase().includes(q);
+          const matchCoord = coord.includes(q);
+          if (!matchCode && !matchNote && !matchApiario && !matchCoord) return false;
+        }
+        return true;
+      });
+
+      const countEl = document.getElementById('arnie-count');
+      if (countEl) countEl.textContent = `${filtered.length} arnie`;
+
+      const container = document.getElementById('arnie-list');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl p-6 border border-dashed border-slate-300 text-center text-xs font-bold text-slate-500">Nessuna arnia trovata in Mappe con i filtri selezionati.</div>`;
+        return;
+      }
+
+      const grouped = {};
+      filtered.forEach(a => {
+        if (!grouped[a.site_id]) grouped[a.site_id] = { name: a.apiario, items: [] };
+        grouped[a.site_id].items.push(a);
+      });
+
+      container.innerHTML = Object.entries(grouped).map(([siteId, group]) => `
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-1">
+            <h3 class="text-sm font-black text-slate-800">${escapeHtml(group.name)}</h3>
+            <span class="text-[11px] font-bold text-slate-500">${group.items.length} arnie</span>
+          </div>
+          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${group.items.map(a => {
+              const recCount = getHiveHistory(siteId, a.codice).length;
+              return `
+              <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-black text-slate-900">${escapeHtml(a.codice)}</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-lg border text-[10px] font-black ${typeBadgeClass(a.tipo)}">${a.tipo}</span>
+                    ${isUnlocked ? `<button type="button" onclick="deleteArniaFromMappe('${escapeHtml(siteId)}', ${a.fila}, ${a.postazione})" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-black transition">Elimina</button>` : ''}
+                  </div>
+                </div>
+                <p class="text-xs font-semibold text-slate-500">Fila ${a.fila} • Pos. ${String(a.postazione).padStart(2, '0')} • ${escapeHtml(a.tipoLabel)}</p>
+                ${renderHiveFlagsHtml(a.flags, false)}
+                ${a.note ? `<p class="text-[11px] font-medium text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">${escapeHtml(a.note)}</p>` : ''}
+                <div class="pt-1 flex items-center justify-between border-t border-slate-100">
+                  <span class="text-[10px] font-bold text-slate-400">${recCount} eventi in scheda</span>
+                  <button type="button" onclick="openHiveSheet('${escapeHtml(siteId)}', '${escapeHtml(a.codice).replace(/'/g, "\\'")}', ${a.fila}, ${a.postazione})" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-300 text-[10px] font-black transition">Scheda</button>
+                </div>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function deleteArniaFromMappe(siteId, row, col) {
+      if (!isUnlocked) return;
+      const site = state.sites && state.sites[siteId];
+      if (!site) return;
+      const idx = (site.placements || []).findIndex(p => p.row === row && p.col === col);
+      if (idx === -1) return;
+      const [removed] = site.placements.splice(idx, 1);
+      saveState();
+      renderArnie();
+      renderDashboard();
+      if (siteId === state.activeSiteId) renderMappeAll();
+      showToast(`Arnia ${removed.hive_id} eliminata da ${site.name}`);
+    }
+
+    function normalizeHiveKey(code) {
+      return String(code || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function normalizeHiveLooseKey(code) {
+      let s = normalizeHiveKey(code)
+        .replace(/\(.*?\)/g, ' ')
+        .replace(/^arnia\s*/i, '')
+        .replace(/^arn[-\s_]*/i, '')
+        .replace(/^n[°o\.]?\s*/i, '')
+        .replace(/\b(cub|std|sc|cubica|portichetto)\b/gi, ' ')
+        .replace(/^p\s+(\d+)/i, 'pol $1')
+        .replace(/[-_]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (/^\d+$/.test(s)) return String(parseInt(s, 10));
+      return s;
+    }
+
+    function findMatchingPlacement(placements, hiveCode) {
+      const target = normalizeHiveKey(hiveCode);
+      const targetLoose = normalizeHiveLooseKey(hiveCode);
+      return (placements || []).find(pl => {
+        const k = normalizeHiveKey(pl.hive_id);
+        return k === target || (targetLoose && normalizeHiveLooseKey(pl.hive_id) === targetLoose);
+      }) || null;
+    }
+
+    function mergeNotes(oldNote, newNote) {
+      const a = String(oldNote || '').trim();
+      const b = String(newNote || '').trim();
+      if (!b || b === '—') return a;
+      if (!a || a === 'Censita da Report') return b;
+      if (a.toLowerCase().includes(b.toLowerCase())) return a;
+      if (b.toLowerCase().includes(a.toLowerCase())) return b;
+      return `${a} • ${b}`;
+    }
+
+    function getHiveHistory(siteId, hiveCode) {
+      const target = normalizeHiveKey(hiveCode);
+      const targetLoose = normalizeHiveLooseKey(hiveCode);
+      return (state.reports || []).filter(r => {
+        if (r.site_id !== siteId) return false;
+        const k = normalizeHiveKey(r.hive_id);
+        return k === target || (targetLoose && normalizeHiveLooseKey(r.hive_id) === targetLoose);
+      }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    }
+
+    function openHiveSheet(siteId, hiveCode, fila, postazione) {
+      const site = state.sites[siteId];
+      const history = getHiveHistory(siteId, hiveCode);
+      document.getElementById('sheet-hive-meta').textContent = `${site ? site.name : siteId} • Fila ${fila} • Pos. ${String(postazione).padStart(2, '0')}`;
+      document.getElementById('sheet-hive-title').textContent = `Scheda Arnia ${hiveCode}`;
+      const body = document.getElementById('sheet-hive-body');
+      if (!history.length) {
+        body.innerHTML = `<p class="text-slate-400 text-center py-6">Nessuna operazione registrata dai report per questa arnia.</p>`;
+      } else {
+        body.innerHTML = history.map(h => {
+          const fullRowHtml = h.rawRow && typeof h.rawRow === 'object'
+            ? `<div class="mt-2 pt-2 border-t border-slate-200 grid grid-cols-1 gap-1">
+                ${Object.entries(h.rawRow).map(([k, v]) => `
+                  <div class="flex items-start justify-between gap-2 text-[10px]">
+                    <span class="font-bold text-slate-500 uppercase shrink-0">${escapeHtml(k)}</span>
+                    <span class="font-semibold text-slate-800 text-right break-words">${escapeHtml(v || '—')}</span>
+                  </div>
+                `).join('')}
+              </div>`
+            : (h.rawLine ? `<div class="mt-2 pt-2 border-t border-slate-200 font-mono text-[10px] text-slate-600 break-all bg-white p-1.5 rounded border border-slate-200">${escapeHtml(h.rawLine)}</div>` : '');
+          return `
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-black text-slate-900">${escapeHtml(h.operation || 'Operazione')}</span>
+                <span class="text-[10px] font-bold text-slate-500">${escapeHtml(h.date || '')}</span>
+              </div>
+              ${h.note ? `<p class="text-slate-700 font-medium">${escapeHtml(h.note)}</p>` : ''}
+              <p class="text-[10px] text-slate-400 font-semibold">Operatore: ${escapeHtml(h.operator || '—')}</p>
+              ${fullRowHtml}
+            </div>
+          `;
+        }).join('');
+      }
+      document.getElementById('modal-hive-sheet').classList.remove('hidden');
+    }
+
+    function closeHiveSheet() {
+      document.getElementById('modal-hive-sheet').classList.add('hidden');
+    }
+
+    function renderReportTab() {
+      const sel = document.getElementById('report-site-select');
+      if (sel) {
+        const current = sel.value || state.activeSiteId;
+        sel.innerHTML = Object.values(state.sites || {}).map(s =>
+          `<option value="${escapeHtml(s.site_id)}" ${s.site_id === current ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
+        ).join('');
+      }
+      const dateInput = document.getElementById('report-date-input');
+      if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+      renderReportBatches();
+      analyzeReportInput();
+    }
+
+    function loadReportFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        document.getElementById('report-raw-input').value = String(ev.target.result || '');
+        analyzeReportInput();
+        showToast(`Caricato "${file.name}"`);
+      };
+      reader.readAsText(file, 'UTF-8');
+      event.target.value = '';
+    }
+
+    function parseReportText(raw, defaultDate, defaultOp) {
+      const lines = String(raw || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const rows = [];
+      let colMap = { date: -1, op: -1, hive: -1, note: -1, operator: -1 };
+      let headers = [];
+      let isHeaderParsed = false;
+      let dataLineNum = 0;
+
+      const splitCsvLine = (line, sep) => {
+        const out = []; let cur = ''; let inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') inQ = !inQ;
+          else if (ch === sep && !inQ) { out.push(cur.trim()); cur = ''; }
+          else cur += ch;
+        }
+        out.push(cur.trim());
+        return out;
+      };
+
+      lines.forEach((line, idx) => {
+        let cells = [];
+        if (line.startsWith('|')) {
+          cells = line.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+          if (cells.length < 2 || cells.every(c => /^[:\-\s]+$/.test(c))) return;
+        } else {
+          const countC = (line.match(/,/g) || []).length;
+          const countS = (line.match(/;/g) || []).length;
+          const countT = (line.match(/\t/g) || []).length;
+          const sep = (countT > countC && countT > countS) ? '\t' : (countS > countC ? ';' : ',');
+          cells = splitCsvLine(line, sep).map(c => c.replace(/^"|"$/g, '').replace(/\t/g, ' ').trim());
+        }
+        const lower = cells.map(c => c.toLowerCase());
+        const looksHeader = lower.some(h => h.includes('arnia') || h.includes('codice') || h.includes('operaz'));
+        if ((!isHeaderParsed && looksHeader && idx === 0) || (line.startsWith('|') && looksHeader && !cells.some(c => /^\d+$/.test(c)))) {
+          colMap = { date: -1, op: -1, hive: -1, note: -1, operator: -1 };
+          headers = cells.slice();
+          lower.forEach((h, i) => {
+            if (h === 'data' || h.includes('date')) colMap.date = i;
+            else if (h.includes('operaz') || h === 'tipo') colMap.op = i;
+            else if (h.includes('not') || h.includes('stato') || h.includes('desc')) colMap.note = i;
+            else if (h.includes('operatore')) colMap.operator = i;
+            else if (h.includes('codice') || h.includes('arnia') || h.includes('hive') || /^n[°o\.\s]*(arnia)?$/i.test(h) || h.includes('numero')) colMap.hive = i;
+          });
+          isHeaderParsed = true;
+          return;
+        }
+
+        dataLineNum += 1;
+
+        const hiveId = String(colMap.hive !== -1 ? (cells[colMap.hive] ?? '') : (cells[0] ?? '')).trim();
+        if (!hiveId || hiveId === '—' || hiveId === '-') return;
+        const operation = String(colMap.op !== -1 ? (cells[colMap.op] ?? 'Aggiornamento') : (cells[1] ?? 'Aggiornamento')).trim() || 'Aggiornamento';
+        if (operation.toLowerCase() === 'mappa apiario') return;
+        const note = String(colMap.note !== -1 ? (cells[colMap.note] ?? '') : (cells[2] ?? '')).trim();
+        const date = String(colMap.date !== -1 && cells[colMap.date] ? cells[colMap.date] : defaultDate).trim();
+        const operator = String(colMap.operator !== -1 && cells[colMap.operator] ? cells[colMap.operator] : defaultOp).trim();
+
+        const rawRow = {};
+        cells.forEach((val, i) => {
+          const label = (headers[i] && headers[i].trim()) ? headers[i].trim() : `Colonna ${i + 1}`;
+          rawRow[label] = String(val ?? '').trim();
+        });
+
+        rows.push({ lineNum: dataLineNum, date, hive_id: hiveId, operation, note: note === '—' ? '' : note, operator, rawRow, rawLine: line });
+      });
+      return rows;
+    }
+
+    function analyzeReportInput() {
+      const siteId = document.getElementById('report-site-select')?.value;
+      const raw = document.getElementById('report-raw-input')?.value || '';
+      const defDate = document.getElementById('report-date-input')?.value || new Date().toISOString().slice(0, 10);
+      const defOp = document.getElementById('report-operator-input')?.value || '';
+      const card = document.getElementById('report-preview-card');
+      const badges = document.getElementById('report-verify-badges');
+      const tbody = document.getElementById('report-preview-body');
+      const summary = document.getElementById('report-preview-summary');
+      const siteInfo = document.getElementById('report-site-info');
+
+      if (siteInfo && siteId && state.sites[siteId]) {
+        const countInSite = (state.sites[siteId].placements || []).length;
+        const sample = (state.sites[siteId].placements || []).slice(0, 5).map(p => p.hive_id).join(', ');
+        siteInfo.textContent = `${countInSite} arnie in mappa${sample ? ' (' + sample + (countInSite > 5 ? ', …' : '') + ')' : ''}`;
+      } else if (siteInfo) {
+        siteInfo.textContent = '';
+      }
+
+      if (!raw.trim() || !siteId || !state.sites[siteId]) {
+        lastParsedReportRows = [];
+        card?.classList.add('hidden');
+        if (badges) badges.innerHTML = '';
+        return;
+      }
+
+      const site = state.sites[siteId];
+      const parsed = parseReportText(raw, defDate, defOp);
+
+      let okCount = 0;
+      let errCount = 0;
+      lastParsedReportRows = parsed.map(r => {
+        const matchedPlacement = findMatchingPlacement(site.placements, r.hive_id);
+        const exists = !!matchedPlacement;
+        if (exists) okCount++; else errCount++;
+        return { ...r, site_id: siteId, matched: exists, matchedHiveId: matchedPlacement ? matchedPlacement.hive_id : r.hive_id };
+      });
+
+      card?.classList.remove('hidden');
+      if (badges) {
+        badges.innerHTML = `
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300">✓ ${okCount} unite a esistenti in ${escapeHtml(site.name)}</span>
+          ${errCount > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900 border border-rose-300">⚠ ${errCount} non trovate</span>` : ''}
+        `;
+      }
+      if (summary) summary.textContent = `${lastParsedReportRows.length} righe analizzate`;
+      if (tbody) {
+        tbody.innerHTML = lastParsedReportRows.map(r => `
+          <tr class="${r.matched ? 'hover:bg-emerald-50/40' : 'bg-rose-50 text-rose-900'}">
+            <td class="px-3 py-2 whitespace-nowrap font-mono font-bold text-slate-500">#${r.lineNum}</td>
+            <td class="px-3 py-2 whitespace-nowrap font-black text-[10px]">
+              ${r.matched
+                ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">UNISCI → ${escapeHtml(r.matchedHiveId)}</span>`
+                : `<div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded bg-rose-200 text-rose-900">NON IN MAPPA</span>
+                    ${isUnlocked ? `<button type="button" onclick="quickAddHiveFromReport('${escapeHtml(siteId)}', '${escapeHtml(r.hive_id).replace(/'/g, "\\'")}', '${escapeHtml((r.rawRow && (r.rawRow.tipologia || r.rawRow.tipo)) || '').replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-amber-300 text-[10px] font-black transition">+ Censici</button>
+                    <button type="button" onclick="openImputeModal(${r.lineNum - 1})" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[10px] font-black transition">Imputa a…</button>` : ''}
+                  </div>`}
+            </td>
+            <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(r.date)}</td>
+            <td class="px-3 py-2 whitespace-nowrap font-black">${escapeHtml(r.hive_id)}</td>
+            <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(r.operation)}</td>
+            <td class="px-3 py-2">${escapeHtml(r.note)}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    function quickAddHiveFromReport(siteId, hiveId, rawType) {
+      if (!isUnlocked) return;
+      const site = state.sites && state.sites[siteId];
+      if (!site || !hiveId) return;
+      if (!Array.isArray(site.placements)) site.placements = [];
+
+      const existing = findMatchingPlacement(site.placements, hiveId);
+      if (existing) {
+        analyzeReportInput();
+        showToast(`Già presente come "${existing.hive_id}" in ${site.name}`);
+        return;
+      }
+
+      const occupied = new Set(site.placements.map(p => `${p.row}-${p.col}`));
+      let targetRow = -1, targetCol = -1;
+      for (let r = 1; r <= site.rows; r++) {
+        for (let c = 1; c <= site.cols; c++) {
+          if (!occupied.has(`${r}-${c}`)) { targetRow = r; targetCol = c; break; }
+        }
+        if (targetRow !== -1) break;
+      }
+      if (targetRow === -1) {
+        if (site.cols < 60) {
+          site.cols += 1;
+          targetRow = site.rows;
+          targetCol = site.cols;
+        } else {
+          site.rows = Math.min(15, site.rows + 1);
+          targetRow = site.rows;
+          targetCol = 1;
+        }
+      }
+
+      const type = normalizeHiveType(rawType || (/sciame|pol|mont/i.test(hiveId) ? 'Sciame' : 'Cubica'));
+      site.placements.push({
+        row: targetRow,
+        col: targetCol,
+        hive_id: hiveId.trim(),
+        type,
+        note: 'Censita da Report'
+      });
+
+      saveState();
+      analyzeReportInput();
+      renderArnie();
+      renderDashboard();
+      if (siteId === state.activeSiteId) renderMappeAll();
+      showToast(`Arnia "${hiveId}" censita in ${site.name} (${formatCoord(targetRow, targetCol)})`);
+    }
+
+    function applyReportToHives() {
+      const valid = lastParsedReportRows.filter(r => r.matched);
+      if (!valid.length) {
+        showToast('Nessuna riga valida da applicare (controlla le discrepanze)');
+        return;
+      }
+      if (!Array.isArray(state.reports)) state.reports = [];
+      if (!Array.isArray(state.reportBatches)) state.reportBatches = [];
+
+      const siteId = document.getElementById('report-site-select')?.value || state.activeSiteId;
+      const siteName = state.sites[siteId]?.name || siteId;
+      const defDate = document.getElementById('report-date-input')?.value || new Date().toISOString().slice(0, 10);
+      const defOp = document.getElementById('report-operator-input')?.value || '';
+
+      state.reportBatches.push({
+        id: 'batch_' + Date.now(),
+        createdAt: new Date().toISOString(),
+        date: defDate,
+        site_id: siteId,
+        siteName,
+        operator: defOp,
+        appliedCount: valid.length,
+        totalCount: lastParsedReportRows.length,
+        rows: lastParsedReportRows.map(r => ({
+          lineNum: r.lineNum,
+          matched: r.matched,
+          date: r.date,
+          hive_id: r.hive_id,
+          operation: r.operation,
+          note: r.note,
+          rawRow: r.rawRow || null
+        }))
+      });
+
+      valid.forEach(r => {
+        const siteObj = state.sites[r.site_id];
+        const matchedPlacement = siteObj ? findMatchingPlacement(siteObj.placements, r.hive_id) : null;
+        const canonicalHiveId = matchedPlacement ? matchedPlacement.hive_id : r.hive_id;
+
+        state.reports.push({
+          id: 'rep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          site_id: r.site_id,
+          hive_id: canonicalHiveId,
+          date: r.date,
+          operation: r.operation,
+          note: r.note,
+          operator: r.operator,
+          rawRow: r.rawRow || null,
+          rawLine: r.rawLine || ''
+        });
+
+        if (matchedPlacement) {
+          const rawValuesText = r.rawRow && typeof r.rawRow === 'object' ? Object.values(r.rawRow).join(' ') : '';
+          const combinedText = `${r.operation || ''} ${r.note || ''} ${rawValuesText}`;
+          const detected = detectFlagsFromText(combinedText);
+          const cur = matchedPlacement.flags || { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 };
+          matchedPlacement.flags = {
+            alert: cur.alert || detected.alert,
+            celle: cur.celle || detected.celle,
+            ingabbiata: cur.ingabbiata || detected.ingabbiata,
+            melari: detected.melari > 0 ? detected.melari : (cur.melari || 0),
+            kg: detected.kg > 0 ? detected.kg : (cur.kg || 0)
+          };
+          if (r.note) {
+            matchedPlacement.note = mergeNotes(matchedPlacement.note, r.note);
+          }
+        }
+      });
+      const skipped = lastParsedReportRows.length - valid.length;
+      saveState();
+      renderReportBatches();
+      renderArnie();
+      renderDashboard();
+      if (state.activeSiteId) renderMappeAll();
+      showToast(`Unite ${valid.length} righe a schede esistenti${skipped > 0 ? ` (${skipped} saltate)` : ''}`);
+    }
+
+    function renderReportBatches() {
+      const countEl = document.getElementById('report-batches-count');
+      const listEl = document.getElementById('report-batches-list');
+      const batches = (state.reportBatches || []).slice().reverse();
+      if (countEl) countEl.textContent = `${batches.length} tabelle`;
+      if (!listEl) return;
+      if (!batches.length) {
+        listEl.innerHTML = `<p class="text-slate-400 font-semibold py-2">Nessuna tabella importata nello storico.</p>`;
+        return;
+      }
+      listEl.innerHTML = batches.map(b => `
+        <button type="button" onclick="openReportBatchModal('${escapeHtml(b.id)}')" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 transition flex items-center justify-between gap-3">
+          <div>
+            <div class="font-black text-slate-900">${escapeHtml(b.siteName || b.site_id)} • ${escapeHtml(b.date || '')}</div>
+            <div class="text-[11px] font-semibold text-slate-500">${b.appliedCount}/${b.totalCount} righe applicate${b.operator ? ' • ' + escapeHtml(b.operator) : ''}</div>
+          </div>
+          <span class="text-[11px] font-black text-amber-700">Apri tabella ›</span>
+        </button>
+      `).join('');
+    }
+
+    function openReportBatchModal(batchId) {
+      const batch = (state.reportBatches || []).find(b => b.id === batchId);
+      if (!batch) return;
+      document.getElementById('batch-modal-meta').textContent = `${batch.date || ''} • ${batch.siteName || batch.site_id}${batch.operator ? ' • ' + batch.operator : ''}`;
+      document.getElementById('batch-modal-title').textContent = `Tabella Importata (${batch.appliedCount}/${batch.totalCount} righe applicate)`;
+      const thead = document.getElementById('batch-modal-head');
+      const tbody = document.getElementById('batch-modal-body');
+
+      const allHeaders = [];
+      (batch.rows || []).forEach(r => {
+        if (r.rawRow && typeof r.rawRow === 'object') {
+          Object.keys(r.rawRow).forEach(k => { if (!allHeaders.includes(k)) allHeaders.push(k); });
+        }
+      });
+
+      if (allHeaders.length) {
+        thead.innerHTML = `<tr><th class="px-3 py-2 whitespace-nowrap">Riga #</th><th class="px-3 py-2 whitespace-nowrap">Stato</th>${allHeaders.map(h => `<th class="px-3 py-2 whitespace-nowrap">${escapeHtml(h)}</th>`).join('')}</tr>`;
+        tbody.innerHTML = (batch.rows || []).map(r => `
+          <tr class="${r.matched ? 'hover:bg-emerald-50/40' : 'bg-rose-50 text-rose-900'}">
+            <td class="px-3 py-2 whitespace-nowrap font-mono font-bold text-slate-500">#${r.lineNum}</td>
+            <td class="px-3 py-2 whitespace-nowrap font-black text-[10px]">${r.matched ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">OK</span>' : '<span class="px-2 py-0.5 rounded bg-rose-200 text-rose-900">NON IN MAPPA</span>'}</td>
+            ${allHeaders.map(h => `<td class="px-3 py-2 whitespace-nowrap">${escapeHtml((r.rawRow && r.rawRow[h]) || '')}</td>`).join('')}
+          </tr>
+        `).join('');
+      } else {
+        thead.innerHTML = `<tr><th class="px-3 py-2">Riga #</th><th class="px-3 py-2">Stato</th><th class="px-3 py-2">Arnia</th><th class="px-3 py-2">Operazione</th><th class="px-3 py-2">Note</th></tr>`;
+        tbody.innerHTML = (batch.rows || []).map(r => `
+          <tr class="${r.matched ? 'hover:bg-emerald-50/40' : 'bg-rose-50 text-rose-900'}">
+            <td class="px-3 py-2 font-mono font-bold text-slate-500">#${r.lineNum}</td>
+            <td class="px-3 py-2 font-black text-[10px]">${r.matched ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">OK</span>' : '<span class="px-2 py-0.5 rounded bg-rose-200 text-rose-900">NON IN MAPPA</span>'}</td>
+            <td class="px-3 py-2 font-black">${escapeHtml(r.hive_id)}</td>
+            <td class="px-3 py-2">${escapeHtml(r.operation)}</td>
+            <td class="px-3 py-2">${escapeHtml(r.note)}</td>
+          </tr>
+        `).join('');
+      }
+
+      document.getElementById('modal-report-batch').classList.remove('hidden');
+    }
+
+    function closeReportBatchModal() {
+      document.getElementById('modal-report-batch').classList.add('hidden');
+    }
+
+    function getEffectiveViewMode(site) {
+      if (viewMode === 'strip' || viewMode === 'grid') return viewMode;
+      return site.rows === 1 ? 'strip' : 'grid';
+    }
+
+    function formatCoord(row, col) {
+      return `F${row}-P${String(col).padStart(2, '0')}`;
+    }
+
+    function slugify(str) {
+      return str.toLowerCase().trim()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'sito_' + Date.now();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function formatCompactHiveId(hiveId, type) {
+      const id = String(hiveId || '').trim();
+      if (type === 'Sciame') {
+        const cleaned = id.replace(/^sciame\s*/i, '').trim();
+        if (cleaned) return cleaned;
+      }
+      return id;
+    }
+
+    function cellMatchesSearch(r, c, hive, rawQuery, siteRows) {
+      const q = rawQuery.trim().toLowerCase();
+      if (!q) return { matched: false, exact: false };
+      const coordFull = formatCoord(r, c).toLowerCase();
+      const coordShort = `p${String(c).padStart(2, '0')}`.toLowerCase();
+      const coordNoPad = `p${c}`.toLowerCase();
+      const rowCode = `f${r}`.toLowerCase();
+      const rowNoPad = `f${r}-p${c}`.toLowerCase();
+      if (q === coordFull || q === rowNoPad || (siteRows === 1 && (q === coordShort || q === coordNoPad))) return { matched: true, exact: true };
+      const hiveId = hive ? (hive.hive_id || '').toLowerCase() : '';
+      if (hiveId && q === hiveId) return { matched: true, exact: true };
+      if (coordFull.includes(q) || coordShort.includes(q) || rowNoPad.includes(q) || q === rowCode) return { matched: true, exact: false };
+      if (hive) {
+        if (hiveId.includes(q) || (hive.type || '').toLowerCase().includes(q) || (hive.note || '').toLowerCase().includes(q)) return { matched: true, exact: false };
+      }
+      return { matched: false, exact: false };
+    }
+
+    function scrollToCell(r, c, openModal = false) {
+      const el = document.getElementById(`cell-${r}-${c}`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      if (openModal) setTimeout(() => openCellModal(r, c), 260);
+    }
+
+    function renderMappeAll() {
+      renderSiteSelector();
+      renderControls();
+      renderGrid();
+      renderMoveBanner();
+    }
+
+    function renderSiteSelector() {
+      const select = document.getElementById('site-select');
+      select.innerHTML = '';
+      Object.values(state.sites).forEach(site => {
+        const opt = document.createElement('option');
+        opt.value = site.site_id;
+        opt.textContent = site.name;
+        if (site.site_id === state.activeSiteId) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
+
+    function renderControls() {
+      const site = getActiveSite();
+      const facingInput = document.getElementById('facing-input');
+      const facingDisplay = document.getElementById('facing-display');
+      const rowsInput = document.getElementById('rows-input');
+      const colsInput = document.getElementById('cols-input');
+      const statOccupied = document.getElementById('stat-occupied');
+      const statEmpty = document.getElementById('stat-empty');
+      if (facingInput) facingInput.value = site.facing || '';
+      if (facingDisplay) facingDisplay.textContent = site.facing || 'Nessun orientamento';
+      if (rowsInput) rowsInput.value = site.rows;
+      if (colsInput) colsInput.value = site.cols;
+      const total = site.rows * site.cols;
+      const occupied = site.placements.length;
+      if (statOccupied) statOccupied.textContent = occupied;
+      if (statEmpty) statEmpty.textContent = Math.max(0, total - occupied);
+    }
+
+    function getHiveStyle(type) {
+      if (type === 'Cubica') return { accent: 'border-l-amber-500', accentStrip: 'border-l-[7px] border-l-amber-500', badge: 'bg-amber-100 text-amber-950 border-amber-400' };
+      if (type === 'Sciame') return { accent: 'border-l-indigo-500', accentStrip: 'border-l-[7px] border-l-indigo-500', badge: 'bg-indigo-100 text-indigo-950 border-indigo-400' };
+      return { accent: 'border-l-teal-600', accentStrip: 'border-l-[7px] border-l-teal-600', badge: 'bg-teal-100 text-teal-950 border-teal-400' };
+    }
+
+    function renderGrid() {
+      const site = getActiveSite();
+      const grid = document.getElementById('apiary-grid');
+      const appendBar = document.getElementById('append-slot-bar');
+      const effectiveMode = getEffectiveViewMode(site);
+      grid.innerHTML = '';
+
+      const btnGrid = document.getElementById('btn-view-grid');
+      const btnStrip = document.getElementById('btn-view-strip');
+      if (effectiveMode === 'strip') {
+        btnStrip.className = 'px-3 py-1 rounded-md text-xs font-extrabold bg-amber-400 text-slate-950 shadow-sm transition';
+        btnGrid.className = 'px-3 py-1 rounded-md text-xs font-extrabold text-slate-700 hover:bg-amber-100 transition';
+      } else {
+        btnGrid.className = 'px-3 py-1 rounded-md text-xs font-extrabold bg-amber-400 text-slate-950 shadow-sm transition';
+        btnStrip.className = 'px-3 py-1 rounded-md text-xs font-extrabold text-slate-700 hover:bg-amber-100 transition';
+      }
+
+      appendBar.classList.toggle('hidden', site.rows !== 1);
+      const placementMap = new Map();
+      site.placements.forEach(p => placementMap.set(`${p.row}-${p.col}`, p));
+      const isCentolaSite = String(site.name || site.site_id || '').toLowerCase().includes('centola');
+      const hasQuery = searchQuery.trim().length > 0;
+      const matches = [];
+      if (effectiveMode === 'strip') {
+        grid.className = 'flex flex-col gap-2.5 w-full';
+        grid.style.gridTemplateColumns = '';
+        for (let r = 1; r <= site.rows; r++) {
+          for (let c = 1; c <= site.cols; c++) {
+            const coord = site.rows === 1 ? `P${String(c).padStart(2, '0')}` : formatCoord(r, c);
+            const hive = placementMap.get(`${r}-${c}`);
+            const isMoving = moveSource && moveSource.row === r && moveSource.col === c;
+            const searchRes = hasQuery ? cellMatchesSearch(r, c, hive, searchQuery, site.rows) : { matched: false, exact: false };
+            if (searchRes.matched) matches.push({ r, c, coord, hive, exact: searchRes.exact });
+            const searchClass = hasQuery ? (searchRes.matched ? 'search-match' : 'search-dimmed') : '';
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.id = `cell-${r}-${c}`;
+            if (hive) {
+              const hs = getHiveStyle(hive.type);
+              const flags = normalizeHiveFlags(hive.flags, `${hive.note || ''} ${getHiveHistoryText(site.site_id, hive.hive_id)}`);
+              if (isCentolaSite && flags.melari < 1) flags.melari = 1;
+              const flagsHtml = renderHiveFlagsHtml(flags, true);
+              card.className = `w-full text-left p-3.5 rounded-2xl bg-white border-2 border-slate-300 ${hs.accentStrip} shadow-sm hover:border-amber-500 active:scale-[0.99] transition flex items-center justify-between gap-3 ${isMoving ? 'moving-source bg-amber-50' : ''} ${searchClass}`;
+              card.innerHTML = `<div class="flex items-center gap-3 min-w-0"><div class="w-12 h-12 rounded-xl bg-slate-900 text-amber-400 font-mono font-extrabold text-sm flex items-center justify-center shrink-0">${coord}</div><div class="min-w-0"><div class="flex items-center gap-2 flex-wrap"><span class="text-base font-extrabold text-slate-950 leading-tight">${escapeHtml(hive.hive_id)}</span><span class="px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${hs.badge}">${escapeHtml(hive.type)}</span></div>${flagsHtml}<div class="text-xs text-slate-700 font-semibold truncate mt-0.5">${hive.note ? escapeHtml(hive.note) : 'Nessuna nota'}</div></div></div><span class="text-xs font-extrabold text-slate-500 shrink-0">${moveSource ? 'Qui' : 'Apri ›'}</span>`;
+            } else {
+              card.className = `w-full text-left p-3.5 rounded-2xl border-2 border-dashed ${moveSource ? 'border-amber-500 bg-amber-50' : 'border-slate-300 bg-slate-50'} hover:border-amber-500 active:scale-[0.99] transition flex items-center justify-between gap-3 ${searchClass}`;
+              card.innerHTML = `<div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl bg-slate-200 text-slate-800 font-mono font-extrabold text-sm flex items-center justify-center shrink-0">${coord}</div><div><div class="text-sm font-extrabold text-slate-700">Posto libero</div><div class="text-xs text-slate-500 font-medium">${moveSource ? 'Tocca per spostare qui' : 'Tocca per assegnare'}</div></div></div><span class="w-9 h-9 rounded-xl bg-white border-2 border-slate-300 text-slate-800 font-extrabold text-xl flex items-center justify-center">+</span>`;
+            }
+            card.addEventListener('click', () => onCellClick(r, c));
+            grid.appendChild(card);
+          }
+        }
+        renderSearchSummary(matches);
+        return;
+      }
+
+      grid.className = 'grid gap-2 sm:gap-2.5 min-w-[540px]';
+      grid.style.gridTemplateColumns = `44px repeat(${site.cols}, minmax(112px, 1fr))`;
+      const corner = document.createElement('div');
+      corner.className = 'flex items-center justify-center text-[11px] font-extrabold text-slate-500 uppercase';
+      corner.textContent = 'F\\P';
+      grid.appendChild(corner);
+
+      for (let c = 1; c <= site.cols; c++) {
+        const colHead = document.createElement('div');
+        colHead.className = 'py-1.5 rounded-lg bg-slate-200 text-slate-900 font-mono text-xs font-extrabold text-center border border-slate-300';
+        colHead.textContent = `P${String(c).padStart(2, '0')}`;
+        grid.appendChild(colHead);
+      }
+
+      for (let r = 1; r <= site.rows; r++) {
+        const rowHead = document.createElement('div');
+        rowHead.className = 'rounded-lg bg-slate-900 text-amber-400 font-mono text-xs font-extrabold flex items-center justify-center';
+        rowHead.textContent = `F${r}`;
+        grid.appendChild(rowHead);
+
+        for (let c = 1; c <= site.cols; c++) {
+          const coord = formatCoord(r, c);
+          const hive = placementMap.get(`${r}-${c}`);
+          const isMoving = moveSource && moveSource.row === r && moveSource.col === c;
+          const searchRes = hasQuery ? cellMatchesSearch(r, c, hive, searchQuery, site.rows) : { matched: false, exact: false };
+          if (searchRes.matched) matches.push({ r, c, coord, hive, exact: searchRes.exact });
+          const searchClass = hasQuery ? (searchRes.matched ? 'search-match' : 'search-dimmed') : '';
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.id = `cell-${r}-${c}`;
+          if (hive) {
+            const hs = getHiveStyle(hive.type);
+            const displayId = formatCompactHiveId(hive.hive_id, hive.type);
+            const flags = normalizeHiveFlags(hive.flags, `${hive.note || ''} ${getHiveHistoryText(site.site_id, hive.hive_id)}`);
+            if (isCentolaSite && flags.melari < 1) flags.melari = 1;
+            const flagsHtml = renderHiveFlagsHtml(flags, true);
+            cell.draggable = true;
+            cell.title = `${hive.hive_id} (${hive.type})${hive.note ? ' — ' + hive.note : ''}`;
+            cell.className = `text-left p-2.5 rounded-xl bg-white border-2 border-slate-300 border-l-[6px] ${hs.accent} shadow-sm hover:border-amber-500 transition min-h-[96px] flex flex-col justify-between ${isMoving ? 'moving-source bg-amber-50' : ''} ${searchClass}`;
+            cell.innerHTML = `<span class="text-[10px] font-bold text-slate-500 font-mono">${coord}</span><div><div class="text-sm font-extrabold text-slate-950 leading-tight break-words">${escapeHtml(displayId)}</div><span class="inline-block mt-1 px-1.5 py-0.5 rounded border text-[10px] font-extrabold leading-none ${hs.badge}">${escapeHtml(hive.type)}</span>${flagsHtml}</div><div class="text-[10px] text-slate-600 font-semibold truncate">${escapeHtml(hive.note || '')}&nbsp;</div>`;
+          } else {
+            cell.className = `p-2.5 rounded-xl border-2 border-dashed ${moveSource ? 'border-amber-500 bg-amber-50' : 'border-slate-300 bg-slate-50'} hover:bg-amber-50 hover:border-amber-500 transition min-h-[96px] flex flex-col items-center justify-center gap-1 ${searchClass}`;
+            cell.innerHTML = `<span class="text-[10px] font-bold text-slate-500 font-mono">${coord}</span><span class="text-xl text-slate-400 font-bold leading-none">+</span><span class="text-[10px] font-extrabold text-slate-500">Libero</span>`;
+          }
+          cell.addEventListener('click', () => onCellClick(r, c));
+          cell.addEventListener('dragstart', (e) => { if (!hive) { e.preventDefault(); return; } draggedCell = { row: r, col: c }; e.dataTransfer.effectAllowed = 'move'; setTimeout(() => cell.classList.add('opacity-50'), 0); });
+          cell.addEventListener('dragend', () => { draggedCell = null; cell.classList.remove('opacity-50'); document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over')); });
+          cell.addEventListener('dragover', (e) => { e.preventDefault(); cell.classList.add('drag-over'); });
+          cell.addEventListener('dragleave', () => cell.classList.remove('drag-over'));
+          cell.addEventListener('drop', (e) => { e.preventDefault(); cell.classList.remove('drag-over'); if (!draggedCell || (draggedCell.row === r && draggedCell.col === c)) return; swapOrMoveCells(draggedCell.row, draggedCell.col, r, c); draggedCell = null; });
+          grid.appendChild(cell);
+        }
+      }
+      renderSearchSummary(matches);
+    }
+
+    function renderSearchSummary(matches) {
+      const summary = document.getElementById('search-summary');
+      const clearBtn = document.getElementById('btn-clear-search');
+      const hasQuery = searchQuery.trim().length > 0;
+      clearBtn.classList.toggle('hidden', !hasQuery);
+      if (!hasQuery) { summary.classList.add('hidden'); summary.innerHTML = ''; return; }
+      summary.classList.remove('hidden');
+      summary.innerHTML = '';
+      if (matches.length === 0) { summary.innerHTML = `<span class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200">Nessun risultato trovato per "${escapeHtml(searchQuery.trim())}"</span>`; return; }
+      const countBadge = document.createElement('span');
+      countBadge.className = 'px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950';
+      countBadge.textContent = matches.length === 1 ? '1 risultato trovato:' : `${matches.length} risultati trovati:`;
+      summary.appendChild(countBadge);
+      matches.slice(0, 8).forEach(m => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-700 transition active:scale-95';
+        chip.textContent = m.hive ? `${m.coord} (${m.hive.hive_id})` : `${m.coord} (Libero)`;
+        chip.addEventListener('click', () => scrollToCell(m.r, m.c, true));
+        summary.appendChild(chip);
+      });
+      if (matches.length > 8) {
+        const more = document.createElement('span');
+        more.className = 'text-slate-600 font-bold';
+        more.textContent = `+ altri ${matches.length - 8}`;
+        summary.appendChild(more);
+      }
+      const exactMatch = matches.find(m => m.exact);
+      if (exactMatch) scrollToCell(exactMatch.r, exactMatch.c, false);
+      else if (matches.length === 1) scrollToCell(matches[0].r, matches[0].c, false);
+    }
+
+    function renderMoveBanner() {
+      const banner = document.getElementById('move-mode-banner');
+      if (!moveSource) { banner.classList.add('hidden'); return; }
+      const site = getActiveSite();
+      const sourceHive = site.placements.find(p => p.row === moveSource.row && p.col === moveSource.col);
+      document.getElementById('move-mode-text').textContent = `Sposta ${sourceHive ? sourceHive.hive_id : ''} da ${formatCoord(moveSource.row, moveSource.col)} → tocca destinazione`;
+      banner.classList.remove('hidden');
+    }
+
+    function onCellClick(row, col) {
+      if (moveSource) {
+        if (moveSource.row === row && moveSource.col === col) { moveSource = null; renderMappeAll(); return; }
+        swapOrMoveCells(moveSource.row, moveSource.col, row, col);
+        moveSource = null;
+        renderMoveBanner();
+        return;
+      }
+      const site = getActiveSite();
+      const hive = (site.placements || []).find(p => p.row === row && p.col === col);
+      if (!isUnlocked && hive) {
+        openHiveSheet(site.site_id, hive.hive_id, row, col);
+        return;
+      }
+      openCellModal(row, col);
+    }
+
+    function swapOrMoveCells(fromRow, fromCol, toRow, toCol) {
+      const site = getActiveSite();
+      const fromIdx = site.placements.findIndex(p => p.row === fromRow && p.col === fromCol);
+      if (fromIdx === -1) return;
+      const toIdx = site.placements.findIndex(p => p.row === toRow && p.col === toCol);
+      if (toIdx !== -1) {
+        site.placements[fromIdx].row = toRow; site.placements[fromIdx].col = toCol;
+        site.placements[toIdx].row = fromRow; site.placements[toIdx].col = fromCol;
+        showToast(`Scambiate ${formatCoord(fromRow, fromCol)} ⇄ ${formatCoord(toRow, toCol)}`);
+      } else {
+        site.placements[fromIdx].row = toRow; site.placements[fromIdx].col = toCol;
+        showToast(`Spostata in ${formatCoord(toRow, toCol)}`);
+      }
+      saveState();
+      renderMappeAll();
+      showToast(`Arnia "${hiveId}" censita in ${site.name} (${formatCoord(targetRow, targetCol)})`);
+    }
+
+    function openImputeModal(rowIdx) {
+      if (!isUnlocked) return;
+      const row = lastParsedReportRows[rowIdx];
+      if (!row) return;
+      const site = state.sites && state.sites[row.site_id];
+      if (!site) return;
+
+      pendingImputeRowIndex = rowIdx;
+      const placements = (site.placements || []).slice().sort((a, b) => a.row - b.row || a.col - b.col);
+      const select = document.getElementById('impute-target-select');
+      if (select) {
+        select.innerHTML = placements.map(p =>
+          `<option value="${escapeHtml(p.hive_id)}">${escapeHtml(p.hive_id)} (${formatCoord(p.row, p.col)} • ${escapeHtml(p.type || 'Arnia')})</option>`
+        ).join('');
+      }
+      document.getElementById('impute-modal-meta').textContent = `${site.name} • Riga #${row.lineNum}`;
+      document.getElementById('impute-source-info').textContent =
+        `Dato da imputare: "${row.hive_id}" (${row.date || '—'})${row.note ? ' — ' + row.note : ''}`;
+      document.getElementById('modal-impute-hive')?.classList.remove('hidden');
+    }
+
+    function closeImputeModal() {
+      pendingImputeRowIndex = null;
+      document.getElementById('modal-impute-hive')?.classList.add('hidden');
+    }
+
+    function confirmImputeRow() {
+      if (!isUnlocked || pendingImputeRowIndex === null) return;
+      const row = lastParsedReportRows[pendingImputeRowIndex];
+      if (!row) return;
+      const targetHiveId = document.getElementById('impute-target-select')?.value;
+      if (!targetHiveId) return;
+
+      const site = state.sites && state.sites[row.site_id];
+      const matchedPlacement = site ? findMatchingPlacement(site.placements, targetHiveId) : null;
+      const canonicalHiveId = matchedPlacement ? matchedPlacement.hive_id : targetHiveId;
+
+      if (!Array.isArray(state.reports)) state.reports = [];
+      state.reports.push({
+        id: 'rep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        site_id: row.site_id,
+        hive_id: canonicalHiveId,
+        date: row.date,
+        operation: row.operation,
+        note: mergeNotes(row.note, `Imputato da "${row.hive_id}"`),
+        operator: row.operator,
+        rawRow: row.rawRow || null,
+        rawLine: row.rawLine || ''
+      });
+
+      if (matchedPlacement) {
+        const rawValuesText = row.rawRow && typeof row.rawRow === 'object' ? Object.values(row.rawRow).join(' ') : '';
+        const detected = detectFlagsFromText(`${row.operation || ''} ${row.note || ''} ${rawValuesText}`);
+        const cur = matchedPlacement.flags || { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 };
+        matchedPlacement.flags = {
+          alert: cur.alert || detected.alert,
+          celle: cur.celle || detected.celle,
+          ingabbiata: cur.ingabbiata || detected.ingabbiata,
+          melari: detected.melari > 0 ? detected.melari : (cur.melari || 0),
+          kg: detected.kg > 0 ? detected.kg : (cur.kg || 0)
+        };
+        if (row.note) {
+          matchedPlacement.note = mergeNotes(matchedPlacement.note, row.note);
+        }
+      }
+
+      row.matched = true;
+      row.matchedHiveId = canonicalHiveId;
+
+      saveState();
+      closeImputeModal();
+      analyzeReportInput();
+      renderArnie();
+      renderDashboard();
+      if (row.site_id === state.activeSiteId) renderMappeAll();
+      showToast(`Imputato "${row.hive_id}" a "${canonicalHiveId}"`);
+    }
+
+    function upsertPlacementMerged(site, r, c, hiveId, type, note) {
+      if (!site || !Array.isArray(site.placements)) return 'skipped';
+      const existingByCode = findMatchingPlacement(site.placements, hiveId);
+      const existingAtCoordIdx = site.placements.findIndex(p => p.row === r && p.col === c);
+      const detected = detectFlagsFromText(`${type || ''} ${note || ''}`);
+
+      if (existingByCode) {
+        existingByCode.note = mergeNotes(existingByCode.note, note);
+        const cur = existingByCode.flags || { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 };
+        existingByCode.flags = {
+          alert: cur.alert || detected.alert,
+          celle: cur.celle || detected.celle,
+          ingabbiata: cur.ingabbiata || detected.ingabbiata,
+          melari: Math.max(cur.melari || 0, detected.melari || 0),
+          kg: Math.max(cur.kg || 0, detected.kg || 0)
+        };
+        return 'merged';
+      }
+
+      const payload = { row: r, col: c, hive_id: hiveId, type, note };
+      if (existingAtCoordIdx !== -1) {
+        const prev = site.placements[existingAtCoordIdx];
+        payload.note = mergeNotes(prev.note, note);
+        payload.flags = prev.flags;
+        site.placements[existingAtCoordIdx] = payload;
+      } else {
+        site.placements.push(payload);
+      }
+      return 'placed';
+    }
+
+    function normalizeHiveType(raw) {
+      const t = String(raw || '').trim().toLowerCase();
+      if (t === 'cub' || t.includes('cub')) return 'Cubica';
+      if (t === 'sc' || t.includes('sciame') || t.includes('pol') || t.includes('mont')) return 'Sciame';
+      return 'Portichetto';
+    }
+
+    function parsePositionToken(token) {
+      const s = String(token || '').trim().toUpperCase();
+      if (!s) return null;
+      const m = s.match(/F\s*(\d+)\s*[-_/]?\s*P\s*(\d+)/);
+      if (m) {
+        return {
+          row: Math.max(1, Math.min(15, parseInt(m[1], 10))),
+          col: Math.max(1, Math.min(60, parseInt(m[2], 10)))
+        };
+      }
+      return null;
+    }
+
+    function openCellModal(row, col) {
+      const site = getActiveSite();
+      selectedCell = { row, col };
+      const hive = (site.placements || []).find(p => p.row === row && p.col === col) || null;
+      const coord = site.rows === 1 ? `P${String(col).padStart(2, '0')}` : formatCoord(row, col);
+
+      document.getElementById('modal-coord').textContent = `${site.name} • ${coord}`;
+      document.getElementById('modal-title').textContent = hive ? `Modifica ${hive.hive_id}` : 'Assegna Posto';
+      document.getElementById('form-hive-id').value = hive ? hive.hive_id : '';
+      document.getElementById('form-hive-type').value = hive ? normalizeHiveType(hive.type) : 'Cubica';
+      document.getElementById('form-note').value = hive ? (hive.note || '') : '';
+
+      const flags = normalizeHiveFlags(hive ? hive.flags : null, hive ? `${hive.note || ''} ${getHiveHistoryText(site.site_id, hive.hive_id)}` : '');
+      document.getElementById('form-flag-alert').checked = !!flags.alert;
+      document.getElementById('form-flag-celle').checked = !!flags.celle;
+      document.getElementById('form-flag-ingabbiata').checked = !!flags.ingabbiata;
+      document.getElementById('form-melari').value = flags.melari || 0;
+      document.getElementById('form-kg').value = flags.kg || 0;
+
+      document.getElementById('modal-occupied-actions')?.classList.toggle('hidden', !hive);
+      document.getElementById('cell-modal')?.classList.remove('hidden');
+      document.getElementById('form-hive-id')?.focus();
+    }
+
+    function closeCellModal() {
+      selectedCell = null;
+      document.getElementById('cell-modal')?.classList.add('hidden');
+    }
+
+    function applyNewSitePreset(preset) {
+      newSitePreset = preset;
+      const singleBtn = document.getElementById('preset-single-row');
+      const multiBtn = document.getElementById('preset-multi-row');
+      const rowsWrap = document.getElementById('new-site-rows-wrap');
+      const rowsInput = document.getElementById('new-site-rows');
+
+      if (preset === 'single') {
+        singleBtn?.classList.replace('border-slate-200', 'border-amber-500');
+        singleBtn?.classList.replace('bg-white', 'bg-amber-50');
+        singleBtn?.classList.replace('text-slate-700', 'text-slate-950');
+        multiBtn?.classList.replace('border-amber-500', 'border-slate-200');
+        multiBtn?.classList.replace('bg-amber-50', 'bg-white');
+        multiBtn?.classList.replace('text-slate-950', 'text-slate-700');
+        if (rowsWrap) rowsWrap.classList.add('opacity-60');
+        if (rowsInput) { rowsInput.value = 1; rowsInput.readOnly = true; rowsInput.classList.add('bg-slate-100'); }
+      } else {
+        multiBtn?.classList.replace('border-slate-200', 'border-amber-500');
+        multiBtn?.classList.replace('bg-white', 'bg-amber-50');
+        multiBtn?.classList.replace('text-slate-700', 'text-slate-950');
+        singleBtn?.classList.replace('border-amber-500', 'border-slate-200');
+        singleBtn?.classList.replace('bg-amber-50', 'bg-white');
+        singleBtn?.classList.replace('text-slate-950', 'text-slate-700');
+        if (rowsWrap) rowsWrap.classList.remove('opacity-60');
+        if (rowsInput) { rowsInput.readOnly = false; rowsInput.classList.remove('bg-slate-100'); if (Number(rowsInput.value) < 2) rowsInput.value = 3; }
+      }
+    }
+
+    function openExportModal() {
+      const site = getActiveSite();
+      const textarea = document.getElementById('export-json-text');
+      if (textarea) textarea.value = JSON.stringify(site, null, 2);
+      document.getElementById('export-modal')?.classList.remove('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      updateAdminUi();
+      renderDashboard();
+      renderArnie();
+      renderMappeAll();
+
+      document.getElementById('search-input').addEventListener('input', (e) => { searchQuery = e.target.value; renderGrid(); });
+      document.getElementById('btn-clear-search').addEventListener('click', () => { searchQuery = ''; const input = document.getElementById('search-input'); input.value = ''; renderGrid(); input.focus(); });
+      document.getElementById('site-select').addEventListener('change', (e) => { state.activeSiteId = e.target.value; moveSource = null; viewMode = 'auto'; saveState(); renderMappeAll(); });
+      document.getElementById('btn-view-grid').addEventListener('click', () => { viewMode = 'grid'; renderGrid(); });
+      document.getElementById('btn-view-strip').addEventListener('click', () => { viewMode = 'strip'; renderGrid(); });
+      document.getElementById('btn-append-slot').addEventListener('click', () => {
+        const site = getActiveSite();
+        if (site.cols >= 60) { showToast('Massimo 60 posti raggiunti'); return; }
+        site.cols += 1; saveState(); renderControls(); renderGrid(); showToast(`Aggiunto posto P${String(site.cols).padStart(2, '0')}`);
+      });
+      document.getElementById('facing-input').addEventListener('input', (e) => { const site = getActiveSite(); site.facing = e.target.value; document.getElementById('facing-display').textContent = site.facing || 'Nessun orientamento'; saveState(); });
+      document.getElementById('btn-apply-size').addEventListener('click', () => {
+        const rows = Math.max(1, Math.min(15, parseInt(document.getElementById('rows-input').value, 10) || 1));
+        const cols = Math.max(1, Math.min(60, parseInt(document.getElementById('cols-input').value, 10) || 10));
+        const site = getActiveSite();
+        site.placements = site.placements.filter(p => p.row <= rows && p.col <= cols);
+        site.rows = rows; site.cols = cols; viewMode = 'auto'; saveState(); renderMappeAll(); showToast(`Dimensioni: ${rows}×${cols}`);
+      });
+      document.getElementById('btn-cancel-move').addEventListener('click', () => { moveSource = null; renderMappeAll(); });
+      document.getElementById('btn-close-modal').addEventListener('click', closeCellModal);
+      document.getElementById('cell-modal').addEventListener('click', (e) => { if (e.target.id === 'cell-modal') closeCellModal(); });
+      document.getElementById('hive-form').addEventListener('submit', (e) => {
+        e.preventDefault(); if (!selectedCell) return;
+        const site = getActiveSite();
+        const payload = {
+          row: selectedCell.row,
+          col: selectedCell.col,
+          hive_id: document.getElementById('form-hive-id').value.trim().toUpperCase(),
+          type: document.getElementById('form-hive-type').value,
+          note: document.getElementById('form-note').value.trim(),
+          flags: {
+            alert: document.getElementById('form-flag-alert').checked,
+            celle: document.getElementById('form-flag-celle').checked,
+            ingabbiata: document.getElementById('form-flag-ingabbiata').checked,
+            melari: Math.max(0, parseInt(document.getElementById('form-melari').value, 10) || 0),
+            kg: Math.max(0, parseFloat(document.getElementById('form-kg').value) || 0)
+          }
+        };
+        const idx = site.placements.findIndex(p => p.row === selectedCell.row && p.col === selectedCell.col);
+        if (idx !== -1) site.placements[idx] = payload; else site.placements.push(payload);
+        saveState(); closeCellModal(); renderMappeAll(); renderArnie(); renderDashboard(); showToast(`Salvata ${payload.hive_id}`);
+      });
+      document.getElementById('btn-start-move').addEventListener('click', () => { if (!selectedCell) return; moveSource = { row: selectedCell.row, col: selectedCell.col }; closeCellModal(); renderMappeAll(); showToast('Tocca la cella di destinazione'); });
+      document.getElementById('btn-remove-from-grid').addEventListener('click', () => {
+        if (!selectedCell) return;
+        const site = getActiveSite();
+        const idx = site.placements.findIndex(p => p.row === selectedCell.row && p.col === selectedCell.col);
+        if (idx === -1) return;
+        const [removed] = site.placements.splice(idx, 1);
+        saveState(); closeCellModal(); renderMappeAll(); showToast(`${removed.hive_id} rimossa dal posto`);
+      });
+
+      document.getElementById('preset-single-row').addEventListener('click', () => applyNewSitePreset('single'));
+      document.getElementById('preset-multi-row').addEventListener('click', () => applyNewSitePreset('multi'));
+      document.getElementById('btn-new-site').addEventListener('click', () => { applyNewSitePreset('single'); document.getElementById('site-modal').classList.remove('hidden'); document.getElementById('new-site-name').focus(); });
+      document.getElementById('btn-close-site-modal').addEventListener('click', () => document.getElementById('site-modal').classList.add('hidden'));
+      document.getElementById('new-site-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('new-site-name').value.trim(); if (!name) return;
+        let id = slugify(name); if (state.sites[id]) id = `${id}_${Date.now().toString().slice(-3)}`;
+        const rows = newSitePreset === 'single' ? 1 : Math.max(1, Math.min(15, parseInt(document.getElementById('new-site-rows').value, 10) || 3));
+        const cols = Math.max(1, Math.min(60, parseInt(document.getElementById('new-site-cols').value, 10) || 12));
+        state.sites[id] = { site_id: id, name, facing: document.getElementById('new-site-facing').value.trim(), rows, cols, placements: [] };
+        state.activeSiteId = id; viewMode = 'auto'; document.getElementById('new-site-name').value = '';
+        document.getElementById('site-modal').classList.add('hidden'); saveState(); renderMappeAll(); showToast(`Creata "${name}" (${rows}×${cols})`);
+      });
+
+      document.getElementById('btn-export-desktop').addEventListener('click', openExportModal);
+      document.getElementById('btn-close-export-modal').addEventListener('click', () => document.getElementById('export-modal').classList.add('hidden'));
+      document.getElementById('btn-close-export-modal-2').addEventListener('click', () => document.getElementById('export-modal').classList.add('hidden'));
+      document.getElementById('btn-copy-json').addEventListener('click', () => {
+        const textarea = document.getElementById('export-json-text'); textarea.select();
+        try { document.execCommand('copy'); showToast('JSON copiato'); } catch (e) { showToast('Seleziona il testo per copiare'); }
+      });
+
+      document.getElementById('btn-import-table').addEventListener('click', () => { document.getElementById('import-modal').classList.remove('hidden'); document.getElementById('import-table-text').focus(); });
+      const closeImp = () => document.getElementById('import-modal').classList.add('hidden');
+      document.getElementById('btn-close-import-modal').addEventListener('click', closeImp);
+      document.getElementById('btn-close-import-modal-2').addEventListener('click', closeImp);
+      document.getElementById('import-file-input').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        document.getElementById('import-file-name').textContent = file ? file.name : 'Nessun file selezionato';
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => { document.getElementById('import-table-text').value = String(ev.target.result || ''); showToast(`Caricato "${file.name}"`); };
+        reader.readAsText(file, 'UTF-8');
+      });
+
+      document.getElementById('btn-run-import').addEventListener('click', () => {
+        const raw = document.getElementById('import-table-text').value;
+        const replace = document.getElementById('import-replace-site').checked;
+        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (!lines.length) { showToast('Incolla almeno una riga'); return; }
+        const site = getActiveSite();
+        if (replace) site.placements = [];
+        let importedPlaced = 0, mergedCount = 0, maxRow = replace ? 1 : site.rows, maxCol = replace ? 1 : site.cols;
+        let mdCols = { op: 1, row: 2, col: 3, hive: 4, type: 5, note: 6, pos: -1 };
+        let csvCols = null;
+        const splitCsvLine = (line, sep) => {
+          const out = []; let cur = ''; let inQ = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') inQ = !inQ;
+            else if (ch === sep && !inQ) { out.push(cur.trim()); cur = ''; }
+            else cur += ch;
+          }
+          out.push(cur.trim());
+          return out;
+        };
+        const mapHeaderCols = (lowerCells) => {
+          const nm = { op: -1, row: -1, col: -1, hive: -1, type: -1, note: -1, pos: -1 };
+          lowerCells.forEach((h, i) => {
+            if (h.includes('operaz')) nm.op = i;
+            else if (h.includes('not') || h.includes('desc') || h.includes('stato')) nm.note = i;
+            else if (h === 'fila' || h.includes('riga') || h.includes('row')) nm.row = i;
+            else if (h.includes('postaz') || h.includes('posto') || h.includes('col')) nm.col = i;
+            else if (h.includes('posiz') || h.includes('coord')) nm.pos = i;
+            else if (h.includes('tip')) nm.type = i;
+            else if (h.includes('codice') || h.includes('arnia') || h.includes('hive') || h.includes('id') || h.includes('nome') || /^n[°o\.\s]*(arnia)?$/i.test(h) || h.includes('numero')) nm.hive = i;
+          });
+          return nm;
+        };
+        lines.forEach((line, idx) => {
+          if (line.startsWith('|')) {
+            const cells = line.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+            if (cells.length < 2 || cells.every(c => /^[:\-\s]+$/.test(c))) return;
+            const lowerCells = cells.map(c => c.toLowerCase());
+            const isHdr = lowerCells.some(c => c.includes('fila') || c.includes('postaz') || c.includes('arnia') || c.includes('codice') || c.includes('posiz')) && !cells.some(c => /^\d+$/.test(c));
+            if (isHdr) {
+              const nm = mapHeaderCols(lowerCells);
+              if (nm.hive !== -1) mdCols = nm;
+              return;
+            }
+            const hiveTrim = (mdCols.hive !== -1 ? cells[mdCols.hive] : '').trim();
+            if (!hiveTrim || hiveTrim === '—' || hiveTrim === '-') return;
+            const type = normalizeHiveType(mdCols.type !== -1 ? cells[mdCols.type] : '');
+            const noteRaw = mdCols.note !== -1 ? (cells[mdCols.note] || '') : '';
+            const note = noteRaw !== '—' ? noteRaw.trim() : '';
+            let r = NaN, c = NaN;
+            if (mdCols.row !== -1 && mdCols.col !== -1) { r = parseInt(cells[mdCols.row], 10); c = parseInt(cells[mdCols.col], 10); }
+            else if (mdCols.pos !== -1) { const p = parsePositionToken(cells[mdCols.pos]); if (p) { r = p.row; c = p.col; } }
+            if (!isNaN(r) && !isNaN(c) && r >= 1 && c >= 1) {
+              r = Math.min(15, r); c = Math.min(60, c);
+              if (r > maxRow) maxRow = r; if (c > maxCol) maxCol = c;
+              const res = upsertPlacementMerged(site, r, c, hiveTrim, type, note);
+              if (res === 'merged') mergedCount++; else importedPlaced++;
+            }
+            return;
+          }
+          const sep = (() => {
+            const countC = (line.match(/,/g) || []).length;
+            const countS = (line.match(/;/g) || []).length;
+            const countT = (line.match(/\t/g) || []).length;
+            return (countT > countC && countT > countS) ? '\t' : (countS > countC ? ';' : ',');
+          })();
+          const cols = splitCsvLine(line, sep).map(c => c.replace(/^"|"$/g, '').replace(/\t/g, ' ').trim());
+          const lowerCols = cols.map(c => c.toLowerCase());
+          const looksCsvHeader = idx === 0 && lowerCols.some(h => h.includes('codice') || h.includes('arnia') || h.includes('hive') || h.includes('fila') || h.includes('postaz') || h.includes('posiz') || h.includes('tip'));
+          if (looksCsvHeader) {
+            csvCols = mapHeaderCols(lowerCols);
+            return;
+          }
+          if (csvCols && csvCols.hive !== -1) {
+            const hiveTrim = (cols[csvCols.hive] || '').trim();
+            if (!hiveTrim || hiveTrim === '—' || hiveTrim === '-' || hiveTrim.toUpperCase() === 'VUOTO') return;
+            const opVal = csvCols.op !== -1 ? (cols[csvCols.op] || '').toLowerCase() : '';
+            if (opVal && opVal !== 'mappa apiario' && !opVal.includes('mappa')) return;
+            let r = NaN, c = NaN;
+            if (csvCols.row !== -1 && csvCols.col !== -1) { r = parseInt(cols[csvCols.row], 10); c = parseInt(cols[csvCols.col], 10); }
+            else if (csvCols.pos !== -1) { const p = parsePositionToken(cols[csvCols.pos]); if (p) { r = p.row; c = p.col; } }
+            if (!isNaN(r) && !isNaN(c) && r >= 1 && c >= 1) {
+              r = Math.min(15, r); c = Math.min(60, c);
+              if (r > maxRow) maxRow = r; if (c > maxCol) maxCol = c;
+              const type = normalizeHiveType(csvCols.type !== -1 ? cols[csvCols.type] : '');
+              const noteRaw = csvCols.note !== -1 ? (cols[csvCols.note] || '') : '';
+              const note = noteRaw !== '—' ? noteRaw.trim() : '';
+              const res = upsertPlacementMerged(site, r, c, hiveTrim, type, note);
+              if (res === 'merged') mergedCount++; else importedPlaced++;
+            }
+            return;
+          }
+          const hiveIdRaw = cols[0] || '';
+          if (!hiveIdRaw) return;
+          const pos = parsePositionToken(cols[2]);
+          if (pos) {
+            if (pos.row > maxRow) maxRow = pos.row; if (pos.col > maxCol) maxCol = pos.col;
+            const res = upsertPlacementMerged(site, pos.row, pos.col, hiveIdRaw.toUpperCase(), normalizeHiveType(cols[1]), (cols[3] || '').trim());
+            if (res === 'merged') mergedCount++; else importedPlaced++;
+          }
+        });
+        site.rows = maxRow; site.cols = maxCol; viewMode = 'auto';
+        saveState(); renderMappeAll();
+        document.getElementById('import-table-text').value = '';
+        document.getElementById('import-replace-site').checked = false;
+        closeImp();
+        showToast(`Importate ${importedPlaced} arnie, unite ${mergedCount} esistenti in ${site.name}`);
+      });
+
+      document.getElementById('btn-reset-site').addEventListener('click', () => {
+        if (!isUnlocked) return;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-confirm-cancel').addEventListener('click', () => document.getElementById('confirm-modal').classList.add('hidden'));
+      document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+        if (!isUnlocked) return;
+        const site = getActiveSite(); site.placements = []; moveSource = null;
+        document.getElementById('confirm-modal').classList.add('hidden');
+        saveState(); renderMappeAll(); showToast('Postazione svuotata');
+      });
+    });
+  </script>
+</body>
+</html>
