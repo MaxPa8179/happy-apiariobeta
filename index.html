@@ -72,6 +72,9 @@
         <button id="tab-btn-report" type="button" onclick="switchTab('report')" class="hidden tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
           Report
         </button>
+        <button id="tab-btn-task" type="button" onclick="switchTab('task')" class="hidden tab-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 transition">
+          Task
+        </button>
       </nav>
     </div>
   </header>
@@ -368,6 +371,83 @@
           <span id="report-batches-count" class="text-[11px] font-bold text-slate-500">0 tabelle</span>
         </div>
         <div id="report-batches-list" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- SEZIONE TASK -->
+    <section id="tab-task" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="task-site-filter" onchange="renderTaskModule()" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-900 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <option value="all">Tutti gli apiari</option>
+          </select>
+          <select id="task-status-filter" onchange="renderTaskModule()" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-100 text-slate-900 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <option value="open">Da fare</option>
+            <option value="all">Tutti</option>
+            <option value="done">Completati</option>
+          </select>
+          <button type="button" onclick="syncTasksFromImportedSheets(true)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-900 hover:bg-slate-800 text-amber-300 transition">
+            ↻ Ri-aggancia schede
+          </button>
+          <span id="task-readonly-badge" class="hidden px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-300 text-[11px] font-extrabold">
+            👁️ Sola lettura (Operatore)
+          </span>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-black">
+          <span id="task-count-alta" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 border border-rose-300">Alta: 0</span>
+          <span id="task-count-media" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 border border-amber-300">Media: 0</span>
+          <span id="task-count-bassa" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-900 border border-sky-300">Bassa: 0</span>
+        </div>
+      </div>
+
+      <!-- AGGIUNTA TASK MANUALE AGGANCIATO A SCHEDA -->
+      <form id="task-manual-form" onsubmit="addManualTask(event)" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm grid sm:grid-cols-12 gap-2.5">
+        <div class="sm:col-span-3">
+          <select id="task-manual-site" onchange="populateTaskHiveSelect()" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"></select>
+        </div>
+        <div class="sm:col-span-3">
+          <select id="task-manual-hive" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400"></select>
+        </div>
+        <div class="sm:col-span-2">
+          <select id="task-manual-priority" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-black focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <option value="alta">Alta</option>
+            <option value="media" selected>Media</option>
+            <option value="bassa">Bassa</option>
+          </select>
+        </div>
+        <div class="sm:col-span-3">
+          <input id="task-manual-title" type="text" required placeholder="Nuovo task legato all'arnia..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400" />
+        </div>
+        <div class="sm:col-span-1">
+          <button type="submit" class="w-full py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black transition">+</button>
+        </div>
+      </form>
+
+      <!-- COLONNE PRIORITÀ -->
+      <div class="grid lg:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-rose-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="px-4 py-2.5 bg-rose-600 text-white flex items-center justify-between">
+            <h3 class="text-xs font-black uppercase tracking-wider">🔴 Priorità Alta</h3>
+            <span id="task-hdr-alta" class="text-[11px] font-black bg-white/20 px-2 py-0.5 rounded-full">0</span>
+          </div>
+          <div id="task-col-alta" class="p-3 space-y-2.5 flex-1"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-amber-300 shadow-sm overflow-hidden flex flex-col">
+          <div class="px-4 py-2.5 bg-amber-400 text-slate-950 flex items-center justify-between">
+            <h3 class="text-xs font-black uppercase tracking-wider">🟡 Priorità Media</h3>
+            <span id="task-hdr-media" class="text-[11px] font-black bg-slate-900/15 px-2 py-0.5 rounded-full">0</span>
+          </div>
+          <div id="task-col-media" class="p-3 space-y-2.5 flex-1"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-sky-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="px-4 py-2.5 bg-sky-600 text-white flex items-center justify-between">
+            <h3 class="text-xs font-black uppercase tracking-wider">🔵 Priorità Bassa</h3>
+            <span id="task-hdr-bassa" class="text-[11px] font-black bg-white/20 px-2 py-0.5 rounded-full">0</span>
+          </div>
+          <div id="task-col-bassa" class="p-3 space-y-2.5 flex-1"></div>
+        </div>
       </div>
     </section>
 
@@ -948,13 +1028,6 @@
     let currentArnieSearch = '';
     let toastTimer = null;
 
-    let selectedCell = null;
-    let moveSource = null;
-    let draggedCell = null;
-    let viewMode = 'auto';
-    let newSitePreset = 'single';
-    let searchQuery = '';
-
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -963,19 +1036,20 @@
           if (parsed && Array.isArray(parsed.arnie) && parsed.sites && Object.keys(parsed.sites).length > 0) {
             if (!Array.isArray(parsed.reports)) parsed.reports = [];
             if (!Array.isArray(parsed.reportBatches)) parsed.reportBatches = [];
+            if (!Array.isArray(parsed.tasks)) parsed.tasks = [];
             return parsed;
           }
         }
       } catch (e) {}
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      const def = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      def.tasks = [];
+      return def;
     }
 
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-    }
-
-    function getActiveSite() {
-      return state.sites[state.activeSiteId] || Object.values(state.sites)[0];
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
     }
 
     function showToast(msg) {
@@ -984,103 +1058,127 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
-    function updateAdminUi() {
-      document.getElementById('btn-lock-admin')?.classList.toggle('hidden', !isUnlocked);
-      document.getElementById('btn-export-backup')?.classList.toggle('hidden', !isUnlocked);
-      document.getElementById('btn-import-backup')?.classList.toggle('hidden', !isUnlocked);
-      document.getElementById('tab-btn-arnie')?.classList.toggle('hidden', !isUnlocked);
-      document.getElementById('tab-btn-report')?.classList.toggle('hidden', !isUnlocked);
-      document.getElementById('report-batches-card')?.classList.toggle('hidden', !isUnlocked);
-      document.getElementById('btn-reset-site')?.classList.toggle('hidden', !isUnlocked);
-      const subtitle = document.getElementById('header-subtitle');
-      if (subtitle) {
-        subtitle.textContent = isUnlocked ? 'Gestione completa Admin • Arnie, Mappe & Report' : 'Dashboard & Mappe Apiari';
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function slugify(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'sito';
+    }
+
+    function getActiveSite() {
+      const sites = state.sites || {};
+      if (state.activeSiteId && sites[state.activeSiteId]) return sites[state.activeSiteId];
+      const firstKey = Object.keys(sites)[0];
+      state.activeSiteId = firstKey || 'pagliariello';
+      return sites[state.activeSiteId];
+    }
+
+    function formatCoord(row, col) {
+      return `F${row}-P${String(col).padStart(2, '0')}`;
+    }
+
+    function formatCompactHiveId(hiveId, type) {
+      const id = String(hiveId || '').trim();
+      if (type === 'Sciame' && /^sciame\s+/i.test(id)) {
+        return id.replace(/^sciame\s+/i, 'SC ');
       }
-      if (!isUnlocked && (
-        !document.getElementById('tab-report')?.classList.contains('hidden') ||
-        !document.getElementById('tab-arnie')?.classList.contains('hidden')
-      )) {
-        switchTab('dashboard');
-        return;
-      }
-      renderArnie();
+      return id;
     }
 
-    function exportFullBackup() {
-      if (!isUnlocked) return;
-      const backupPayload = {
-        app: 'hAppy Apiario',
-        exportedAt: new Date().toISOString(),
-        version: 1,
-        state
+    function normalizeHiveFlags(flags, contextText = '') {
+      const f = (flags && typeof flags === 'object') ? flags : {};
+      const detected = detectFlagsFromText(contextText);
+      return {
+        alert: Boolean(f.alert || detected.alert),
+        celle: Boolean(f.celle || detected.celle),
+        ingabbiata: Boolean(f.ingabbiata || detected.ingabbiata),
+        melari: Math.max(0, parseInt(f.melari ?? detected.melari ?? 0, 10) || 0),
+        kg: Math.max(0, parseFloat(f.kg ?? detected.kg ?? 0) || 0)
       };
-      const json = JSON.stringify(backupPayload, null, 2);
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const dateStr = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = `happy_backup_${dateStr}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      showToast('Backup JSON esportato');
     }
 
-    function importFullBackup(event) {
-      if (!isUnlocked) return;
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        try {
-          const parsed = JSON.parse(String(ev.target.result || ''));
-          const nextState = parsed && parsed.state ? parsed.state : parsed;
-          if (!nextState || !nextState.sites || typeof nextState.sites !== 'object' || Object.keys(nextState.sites).length === 0) {
-            showToast('File di backup non valido');
-            return;
-          }
-          state = nextState;
-          if (!state.activeSiteId || !state.sites[state.activeSiteId]) {
-            state.activeSiteId = Object.keys(state.sites)[0];
-          }
-          if (!Array.isArray(state.arnie)) state.arnie = [];
-          if (!Array.isArray(state.unassigned)) state.unassigned = [];
-          if (!Array.isArray(state.reports)) state.reports = [];
-          if (!Array.isArray(state.reportBatches)) state.reportBatches = [];
-          saveState();
-          renderDashboard();
-          renderArnie();
-          renderMappeAll();
-          showToast(`Backup ripristinato da "${file.name}"`);
-        } catch (err) {
-          showToast('Errore nella lettura del backup JSON');
-        } finally {
-          event.target.value = '';
-        }
+    function detectFlagsFromText(text) {
+      const t = String(text || '').toLowerCase();
+      const melariMatch = t.match(/(\d+)\s*melar/);
+      const kgMatch = t.match(/(\d+(?:[.,]\d+)?)\s*kg/);
+      return {
+        alert: /\b(manca|mancante|orfana|bloccata|attenzione|alert|problema|urgente|in bilico)\b/i.test(t),
+        celle: /\b(celle reali|cella reale|celle)\b/i.test(t),
+        ingabbiata: /\b(ingabbiat|blocco|in blocco)\b/i.test(t),
+        melari: melariMatch ? parseInt(melariMatch[1], 10) : 0,
+        kg: kgMatch ? parseFloat(kgMatch[1].replace(',', '.')) : 0
       };
-      reader.readAsText(file, 'UTF-8');
+    }
+
+    function renderHiveFlagsHtml(flags, compact = false) {
+      const parts = [];
+      if (flags.alert) parts.push('<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-black">⚠️</span>');
+      if (flags.celle) parts.push('<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-black">👑</span>');
+      if (flags.ingabbiata) parts.push('<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-900 border border-slate-400 text-[10px] font-black">🔒</span>');
+      if (flags.melari > 0) parts.push(`<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300 text-[10px] font-black">📦 ${flags.melari}</span>`);
+      if (flags.kg > 0) parts.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 text-[10px] font-black">🍯 ${flags.kg}</span>`);
+      if (!parts.length) return '';
+      return `<div class="flex flex-wrap gap-1 ${compact ? 'mt-1' : 'mt-1.5'}">${parts.join('')}</div>`;
+    }
+
+    function mergeNotes(existing, incoming) {
+      const a = String(existing || '').trim();
+      const b = String(incoming || '').trim();
+      if (!b || b === '—') return a;
+      if (!a || a === '—') return b;
+      if (a.toLowerCase().includes(b.toLowerCase())) return a;
+      return `${a} • ${b}`;
+    }
+
+    function findMatchingPlacement(placements, hiveId) {
+      if (!Array.isArray(placements) || !hiveId) return null;
+      const target = String(hiveId).trim().toLowerCase();
+      return placements.find(p => String(p.hive_id || '').trim().toLowerCase() === target) || null;
+    }
+
+    function getHiveHistory(siteId, hiveId) {
+      const target = String(hiveId || '').trim().toLowerCase();
+      return (state.reports || []).filter(r =>
+        (!siteId || r.site_id === siteId) &&
+        String(r.hive_id || '').trim().toLowerCase() === target
+      );
+    }
+
+    function getHiveHistoryText(siteId, hiveId) {
+      return getHiveHistory(siteId, hiveId)
+        .map(r => `${r.operation || ''} ${r.note || ''} ${r.rawRow ? Object.values(r.rawRow).join(' ') : ''}`)
+        .join(' ');
     }
 
     function handleSecretAdminTap() {
       secretTapCount += 1;
       clearTimeout(secretTapTimer);
-      if (secretTapCount >= 4) {
+      if (secretTapCount >= 5) {
         secretTapCount = 0;
         if (isUnlocked) {
-          showToast('Modalità Admin già attiva');
+          lockAdmin();
         } else {
           document.getElementById('modal-admin-pin')?.classList.remove('hidden');
-          const input = document.getElementById('admin-pin-input');
-          if (input) { input.value = ''; input.focus(); }
+          const inp = document.getElementById('admin-pin-input');
+          if (inp) { inp.value = ''; inp.focus(); }
         }
         return;
       }
-      secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1200);
+      secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1400);
     }
 
     function closeAdminPinModal() {
@@ -1089,14 +1187,14 @@
 
     function submitAdminPin(e) {
       e.preventDefault();
-      const val = (document.getElementById('admin-pin-input')?.value || '').trim();
-      if (val === ADMIN_PIN) {
+      const pin = (document.getElementById('admin-pin-input')?.value || '').trim();
+      if (pin === ADMIN_PIN) {
         isUnlocked = true;
         closeAdminPinModal();
         updateAdminUi();
         showToast('Modalità Admin sbloccata');
       } else {
-        showToast('PIN errato');
+        showToast('PIN non valido');
       }
     }
 
@@ -1106,15 +1204,563 @@
       showToast('Modalità Admin bloccata');
     }
 
-    function typeBadgeClass(tipo) {
-      if (tipo === 'CUB') return 'bg-sky-100 text-sky-900 border-sky-300';
-      if (tipo === 'SC') return 'bg-amber-100 text-amber-950 border-amber-300';
-      return 'bg-slate-100 text-slate-800 border-slate-300';
+    function updateAdminUi() {
+      document.getElementById('btn-lock-admin')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('btn-export-backup')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('btn-import-backup')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('tab-btn-arnie')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('tab-btn-report')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('tab-btn-task')?.classList.remove('hidden');
+      document.getElementById('report-batches-card')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('btn-reset-site')?.classList.toggle('hidden', !isUnlocked);
+      const subtitle = document.getElementById('header-subtitle');
+      if (subtitle) {
+        subtitle.textContent = isUnlocked ? 'Gestione completa Admin • Arnie, Mappe, Report & Task' : 'Dashboard, Mappe & Task Apiari';
+      }
+      if (!isUnlocked && (
+        !document.getElementById('tab-report')?.classList.contains('hidden') ||
+        !document.getElementById('tab-arnie')?.classList.contains('hidden')
+      )) {
+        switchTab('dashboard');
+        return;
+      }
+      renderArnie();
+      if (!document.getElementById('tab-task')?.classList.contains('hidden')) {
+        renderTaskModule();
+      }
     }
+
+    function exportFullBackup() {
+      if (!isUnlocked) return;
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `happy_apiario_backup_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Backup esportato');
+      } catch (e) {
+        showToast('Errore durante l\'esportazione del backup');
+      }
+    }
+
+    function importFullBackup(event) {
+      if (!isUnlocked) return;
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(String(e.target.result || ''));
+          if (!parsed || !parsed.sites || typeof parsed.sites !== 'object') {
+            showToast('File di backup non valido');
+            return;
+          }
+          state = {
+            arnie: Array.isArray(parsed.arnie) ? parsed.arnie : [],
+            activeSiteId: parsed.activeSiteId || Object.keys(parsed.sites)[0] || 'pagliariello',
+            sites: parsed.sites,
+            unassigned: Array.isArray(parsed.unassigned) ? parsed.unassigned : [],
+            reports: Array.isArray(parsed.reports) ? parsed.reports : [],
+            reportBatches: Array.isArray(parsed.reportBatches) ? parsed.reportBatches : [],
+            tasks: Array.isArray(parsed.tasks) ? parsed.tasks : []
+          };
+          saveState();
+          updateAdminUi();
+          renderDashboard();
+          renderArnie();
+          renderMappeAll();
+          renderReportBatches();
+          showToast('Backup importato con successo');
+        } catch (err) {
+          showToast('JSON di backup non valido');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function getHiveTypeCode(type) {
+      const t = String(type || '').toLowerCase();
+      if (t.includes('cub')) return 'CUB';
+      if (t.includes('sciam') || t.includes('pol') || t.includes('mont')) return 'SC';
+      return 'STD';
+    }
+
+    function renderDashboard() {
+      const sites = Object.values(state.sites || {});
+      let totalArnie = 0;
+      let totalCaged = 0;
+      let totalKg = 0;
+      const typeCounts = { STD: 0, CUB: 0, SC: 0 };
+      const apiariRows = [];
+
+      sites.forEach(site => {
+        const placements = Array.isArray(site.placements) ? site.placements : [];
+        totalArnie += placements.length;
+        let siteKg = 0;
+        let siteCaged = 0;
+
+        placements.forEach(p => {
+          const code = getHiveTypeCode(p.type);
+          typeCounts[code] = (typeCounts[code] || 0) + 1;
+          const flags = normalizeHiveFlags(p.flags, `${p.note || ''} ${getHiveHistoryText(site.site_id, p.hive_id)}`);
+          if (flags.ingabbiata) {
+            totalCaged += 1;
+            siteCaged += 1;
+          }
+          totalKg += flags.kg || 0;
+          siteKg += flags.kg || 0;
+        });
+
+        apiariRows.push({
+          name: site.name || site.site_id,
+          count: placements.length,
+          caged: siteCaged,
+          kg: siteKg
+        });
+      });
+
+      const kpiTotal = document.getElementById('kpi-total-arnie');
+      const kpiApiari = document.getElementById('kpi-total-apiari');
+      const kpiCaged = document.getElementById('kpi-total-caged');
+      const kpiKg = document.getElementById('kpi-total-kg');
+      if (kpiTotal) kpiTotal.textContent = totalArnie;
+      if (kpiApiari) kpiApiari.textContent = sites.length;
+      if (kpiCaged) kpiCaged.textContent = totalCaged;
+      if (kpiKg) kpiKg.textContent = Number.isInteger(totalKg) ? totalKg : totalKg.toFixed(1);
+
+      const typesEl = document.getElementById('dash-types');
+      if (typesEl) {
+        const labels = [
+          { code: 'STD', label: 'Portichetto (STD)', cls: 'bg-teal-100 text-teal-950' },
+          { code: 'CUB', label: 'Cubica (CUB)', cls: 'bg-amber-100 text-amber-950' },
+          { code: 'SC', label: 'Sciame / Polistirolo (SC)', cls: 'bg-indigo-100 text-indigo-950' }
+        ];
+        typesEl.innerHTML = labels.map(item => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+            <span class="px-2 py-0.5 rounded-md font-black ${item.cls}">${item.label}</span>
+            <span class="font-black text-slate-900">${typeCounts[item.code] || 0}</span>
+          </div>
+        `).join('');
+      }
+
+      const apiariEl = document.getElementById('dash-apiari');
+      if (apiariEl) {
+        apiariEl.innerHTML = apiariRows.length
+          ? apiariRows.map(a => `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+              <span class="font-black text-slate-900">${escapeHtml(a.name)}</span>
+              <span class="font-bold text-slate-600">${a.count} arnie • ${a.caged} ingabbiate • ${a.kg} kg</span>
+            </div>
+          `).join('')
+          : '<p class="text-xs text-slate-400">Nessun apiario configurato.</p>';
+      }
+
+      const alertsEl = document.getElementById('dash-alerts');
+      if (alertsEl) {
+        const alerts = [];
+        sites.forEach(site => {
+          (site.placements || []).forEach(p => {
+            const histText = getHiveHistoryText(site.site_id, p.hive_id);
+            const flags = normalizeHiveFlags(p.flags, `${p.note || ''} ${histText}`);
+            if (flags.alert || /sgabb/i.test(`${p.note || ''} ${histText}`)) {
+              alerts.push({
+                siteId: site.site_id,
+                siteName: site.name,
+                hiveId: p.hive_id,
+                coord: formatCoord(p.row, p.col),
+                row: p.row,
+                col: p.col,
+                note: p.note || 'Attenzione / controllo sgabbio'
+              });
+            }
+          });
+        });
+
+        alertsEl.innerHTML = alerts.length
+          ? alerts.slice(0, 12).map(a => `
+            <button type="button" onclick="openHiveSheet('${escapeHtml(a.siteId)}', '${escapeHtml(a.hiveId).replace(/'/g, "\\'")}', ${a.row}, ${a.col})"
+              class="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 transition">
+              <div class="min-w-0">
+                <span class="font-black text-slate-900">${escapeHtml(a.hiveId)}</span>
+                <span class="text-slate-500 font-bold"> • ${escapeHtml(a.siteName)} (${a.coord})</span>
+                <p class="text-slate-700 font-semibold truncate">${escapeHtml(a.note)}</p>
+              </div>
+              <span class="text-[11px] font-black text-amber-900 shrink-0">Scheda ›</span>
+            </button>
+          `).join('')
+          : '<p class="text-slate-400">Nessun avviso attivo.</p>';
+      }
+    }
+
+    function setApiarioFilter(val) {
+      currentApiarioFilter = val || 'all';
+      renderArnie();
+    }
+
+    function setArniaFilter(val) {
+      currentArniaFilter = val || 'all';
+      document.querySelectorAll('.arnie-filter-btn').forEach(btn => {
+        const txt = btn.textContent.trim();
+        const matches = (val === 'all' && txt === 'Tutte') || txt === val;
+        btn.classList.toggle('ring-2', matches);
+        btn.classList.toggle('ring-amber-400', matches);
+      });
+      renderArnie();
+    }
+
+    function setArnieSearch(val) {
+      currentArnieSearch = String(val || '');
+      document.getElementById('arnie-search-clear')?.classList.toggle('hidden', !currentArnieSearch.trim());
+      renderArnie();
+    }
+
+    function clearArnieSearch() {
+      const inp = document.getElementById('arnie-search-input');
+      if (inp) inp.value = '';
+      currentArnieSearch = '';
+      document.getElementById('arnie-search-clear')?.classList.add('hidden');
+      renderArnie();
+    }
+
+    function renderArnie() {
+      const listEl = document.getElementById('arnie-list');
+      const countEl = document.getElementById('arnie-count');
+      const apiarioSel = document.getElementById('arnie-apiario-filter');
+      if (!listEl) return;
+
+      const sites = Object.values(state.sites || {});
+      if (apiarioSel) {
+        const prev = currentApiarioFilter;
+        apiarioSel.innerHTML = '<option value="all">Tutti gli apiari</option>' +
+          sites.map(s => `<option value="${escapeHtml(s.site_id)}">${escapeHtml(s.name)}</option>`).join('');
+        apiarioSel.value = (prev === 'all' || state.sites[prev]) ? prev : 'all';
+      }
+
+      const q = currentArnieSearch.trim().toLowerCase();
+      const rows = [];
+      sites.forEach(site => {
+        if (currentApiarioFilter !== 'all' && site.site_id !== currentApiarioFilter) return;
+        (site.placements || []).forEach(p => {
+          const code = getHiveTypeCode(p.type);
+          if (currentArniaFilter !== 'all' && code !== currentArniaFilter) return;
+          const coord = formatCoord(p.row, p.col);
+          const histText = getHiveHistoryText(site.site_id, p.hive_id);
+          const hay = `${p.hive_id} ${p.type || ''} ${p.note || ''} ${coord} ${site.name} ${histText}`.toLowerCase();
+          if (q && !hay.includes(q)) return;
+          rows.push({
+            siteId: site.site_id,
+            siteName: site.name,
+            row: p.row,
+            col: p.col,
+            coord,
+            hiveId: p.hive_id,
+            type: p.type || 'Portichetto',
+            code,
+            note: p.note || '',
+            flags: normalizeHiveFlags(p.flags, `${p.note || ''} ${histText}`)
+          });
+        });
+      });
+
+      if (countEl) countEl.textContent = `${rows.length} ${rows.length === 1 ? 'arnia' : 'arnie'}`;
+
+      if (!rows.length) {
+        listEl.innerHTML = '<div class="bg-white rounded-2xl p-6 border border-slate-200 text-center text-xs font-bold text-slate-400">Nessuna arnia trovata con i filtri selezionati.</div>';
+        return;
+      }
+
+      listEl.innerHTML = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-900 text-amber-300 text-[10px] uppercase tracking-wider">
+                  <th class="px-3 py-2.5">Arnia</th>
+                  <th class="px-3 py-2.5">Tipo</th>
+                  <th class="px-3 py-2.5">Apiario</th>
+                  <th class="px-3 py-2.5">Pos.</th>
+                  <th class="px-3 py-2.5">Stato</th>
+                  <th class="px-3 py-2.5">Note</th>
+                  <th class="px-3 py-2.5 text-right">Scheda</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rows.map(r => `
+                  <tr class="hover:bg-amber-50/50">
+                    <td class="px-3 py-2.5 font-black text-slate-900 whitespace-nowrap">${escapeHtml(r.hiveId)}</td>
+                    <td class="px-3 py-2.5 whitespace-nowrap"><span class="px-2 py-0.5 rounded border text-[10px] font-black ${getHiveStyle(r.type).badge}">${escapeHtml(r.code)}</span></td>
+                    <td class="px-3 py-2.5 font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(r.siteName)}</td>
+                    <td class="px-3 py-2.5 font-mono text-slate-500 whitespace-nowrap">${r.coord}</td>
+                    <td class="px-3 py-2.5">${renderHiveFlagsHtml(r.flags, true) || '<span class="text-slate-400">—</span>'}</td>
+                    <td class="px-3 py-2.5 text-slate-600 max-w-xs truncate" title="${escapeHtml(r.note)}">${escapeHtml(r.note || '—')}</td>
+                    <td class="px-3 py-2.5 text-right whitespace-nowrap">
+                      <button type="button" onclick="openHiveSheet('${escapeHtml(r.siteId)}', '${escapeHtml(r.hiveId).replace(/'/g, "\\'")}', ${r.row}, ${r.col})" class="px-2.5 py-1 rounded-lg bg-slate-900 text-amber-300 text-[10px] font-black">Apri</button>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSiteSelect() {
+      const sel = document.getElementById('site-select');
+      if (!sel) return;
+      const active = getActiveSite();
+      sel.innerHTML = Object.values(state.sites || {}).map(s =>
+        `<option value="${escapeHtml(s.site_id)}">${escapeHtml(s.name)} (${(s.placements || []).length})</option>`
+      ).join('');
+      if (active) sel.value = active.site_id;
+    }
+
+    function getEffectiveViewMode(site) {
+      if (viewMode === 'grid' || viewMode === 'strip') return viewMode;
+      const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
+      if (isMobile && site && site.rows === 1) return 'strip';
+      return 'grid';
+    }
+
+    function cellMatchesSearch(row, col, hive, query, totalRows) {
+      const q = String(query || '').trim().toLowerCase();
+      if (!q) return { matched: false, exact: false };
+      const coordFull = formatCoord(row, col).toLowerCase();
+      const coordShort = `p${String(col).padStart(2, '0')}`;
+      const coordAlt = totalRows === 1 ? coordShort : coordFull;
+
+      if (!hive) {
+        const freeMatch = coordFull.includes(q) || coordShort.includes(q) || 'libero'.includes(q);
+        return { matched: freeMatch, exact: coordFull === q || coordAlt === q };
+      }
+
+      const hiveId = String(hive.hive_id || '').toLowerCase();
+      const type = String(hive.type || '').toLowerCase();
+      const note = String(hive.note || '').toLowerCase();
+      const exact = hiveId === q || coordFull === q || coordAlt === q;
+      const matched = exact || hiveId.includes(q) || type.includes(q) || note.includes(q) || coordFull.includes(q) || coordShort.includes(q);
+      return { matched, exact };
+    }
+
+    function scrollToCell(row, col, highlight = true) {
+      const el = document.getElementById(`cell-${row}-${col}`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      if (highlight) {
+        el.classList.add('ring-4', 'ring-amber-400');
+        setTimeout(() => el.classList.remove('ring-4', 'ring-amber-400'), 1400);
+      }
+    }
+
+    function renderMappeAll() {
+      renderSiteSelect();
+      renderControls();
+      renderGrid();
+      renderMoveBanner();
+    }
+
+    function renderReportTab() {
+      const sel = document.getElementById('report-site-select');
+      if (sel) {
+        const cur = sel.value || state.activeSiteId;
+        sel.innerHTML = Object.values(state.sites || {}).map(s => `<option value="${escapeHtml(s.site_id)}">${escapeHtml(s.name)}</option>`).join('');
+        sel.value = state.sites[cur] ? cur : getActiveSite().site_id;
+      }
+      const dateInp = document.getElementById('report-date-input');
+      if (dateInp && !dateInp.value) dateInp.value = new Date().toISOString().slice(0, 10);
+      renderReportBatches();
+      analyzeReportInput();
+    }
+
+    function loadReportFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('report-raw-input').value = String(e.target.result || '');
+        analyzeReportInput();
+        showToast(`Caricato "${file.name}"`);
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function analyzeReportInput() {
+      const raw = (document.getElementById('report-raw-input')?.value || '').trim();
+      const siteId = document.getElementById('report-site-select')?.value || state.activeSiteId;
+      const site = state.sites[siteId];
+      const defaultDate = document.getElementById('report-date-input')?.value || new Date().toISOString().slice(0, 10);
+      const defaultOp = (document.getElementById('report-operator-input')?.value || '').trim();
+      const infoEl = document.getElementById('report-site-info');
+      if (infoEl && site) infoEl.textContent = `${(site.placements || []).length} arnie censite in mappa`;
+
+      const card = document.getElementById('report-preview-card');
+      const badges = document.getElementById('report-verify-badges');
+      if (!raw) {
+        lastParsedReportRows = [];
+        card?.classList.add('hidden');
+        if (badges) badges.innerHTML = '';
+        return;
+      }
+
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      lines.forEach((line, idx) => {
+        if (line.startsWith('|') && (line.includes('---') || /codice arnia/i.test(line))) return;
+        const cells = line.startsWith('|')
+          ? line.replace(/^\||\|$/g, '').split('|').map(c => c.trim())
+          : line.split(/[,\t;]/).map(c => c.replace(/^"|"$/g, '').trim());
+        if (idx === 0 && cells.some(c => /codice_arnia|codice arnia|n[°o\.\s]*arnia/i.test(c))) return;
+        const hiveId = cells.find(c => c && c !== '—' && !/^\d{4}-\d{2}-\d{2}$/.test(c) && !/^(inizio|fine)\s/i.test(c)) || '';
+        if (!hiveId) return;
+        const matched = site ? findMatchingPlacement(site.placements, hiveId) : null;
+        parsed.push({
+          lineNum: idx + 1,
+          site_id: siteId,
+          matched: !!matched,
+          matchedHiveId: matched ? matched.hive_id : '',
+          date: /^\d{4}-\d{2}-\d{2}$/.test(cells[0] || '') ? cells[0] : defaultDate,
+          operator: defaultOp || 'Operatore',
+          operation: cells[3] || cells[1] || 'Controllo',
+          hive_id: hiveId,
+          note: cells[cells.length - 1] || '',
+          rawLine: line
+        });
+      });
+
+      lastParsedReportRows = parsed;
+      const okCount = parsed.filter(r => r.matched).length;
+      const missCount = parsed.length - okCount;
+      if (badges) {
+        badges.innerHTML = `
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800">Trovate: ${okCount}</span>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900">Da imputare: ${missCount}</span>
+        `;
+      }
+      if (!card) return;
+      card.classList.remove('hidden');
+      document.getElementById('report-preview-summary').textContent = `${parsed.length} righe rilevate`;
+      document.getElementById('report-preview-body').innerHTML = parsed.map((r, i) => `
+        <tr class="${r.matched ? '' : 'bg-amber-50/70'}">
+          <td class="px-3 py-2 font-mono text-slate-500">#${r.lineNum}</td>
+          <td class="px-3 py-2 font-black">${r.matched ? '<span class="text-emerald-700">OK</span>' : `<button type="button" onclick="openImputeModal(${i})" class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px]">Imputa</button>`}</td>
+          <td class="px-3 py-2 font-mono">${escapeHtml(r.date)}</td>
+          <td class="px-3 py-2 font-bold">${escapeHtml(r.hive_id)}</td>
+          <td class="px-3 py-2">${escapeHtml(r.operation)}</td>
+          <td class="px-3 py-2 text-slate-600">${escapeHtml(r.note)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function applyReportToHives() {
+      if (!isUnlocked) return;
+      const valid = lastParsedReportRows.filter(r => r.matched);
+      if (!valid.length) {
+        showToast('Nessuna riga abbinata a schede esistenti');
+        return;
+      }
+      if (!Array.isArray(state.reports)) state.reports = [];
+      valid.forEach(r => {
+        state.reports.push({
+          id: 'rep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          site_id: r.site_id,
+          hive_id: r.matchedHiveId || r.hive_id,
+          date: r.date,
+          operation: r.operation,
+          note: r.note,
+          operator: r.operator,
+          rawLine: r.rawLine
+        });
+      });
+      if (!Array.isArray(state.reportBatches)) state.reportBatches = [];
+      const site = state.sites[valid[0].site_id];
+      state.reportBatches.unshift({
+        id: 'batch_' + Date.now(),
+        createdAt: new Date().toISOString(),
+        date: valid[0].date,
+        site_id: valid[0].site_id,
+        siteName: site ? site.name : valid[0].site_id,
+        operator: valid[0].operator,
+        appliedCount: valid.length,
+        totalCount: lastParsedReportRows.length,
+        rows: valid
+      });
+      const skipped = lastParsedReportRows.length - valid.length;
+      syncTasksFromImportedSheets(false);
+      saveState();
+      renderReportBatches();
+      renderArnie();
+      renderDashboard();
+      if (state.activeSiteId) renderMappeAll();
+      showToast(`Unite ${valid.length} righe a schede esistenti${skipped > 0 ? ` (${skipped} saltate)` : ''}`);
+    }
+
+    function renderReportBatches() {
+      const list = document.getElementById('report-batches-list');
+      const count = document.getElementById('report-batches-count');
+      const batches = state.reportBatches || [];
+      if (count) count.textContent = `${batches.length} tabelle`;
+      if (!list) return;
+      if (!batches.length) {
+        list.innerHTML = '<p class="text-slate-400">Nessuna tabella importata.</p>';
+        return;
+      }
+      list.innerHTML = batches.map((b, i) => `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div>
+            <span class="font-black text-slate-900">${escapeHtml(b.siteName || b.site_id)}</span>
+            <span class="text-slate-500 font-semibold"> • ${escapeHtml(b.date || '')} • ${b.appliedCount}/${b.totalCount} righe</span>
+          </div>
+          <button type="button" onclick="openReportBatchModal(${i})" class="px-2.5 py-1 rounded-lg bg-slate-900 text-amber-300 text-[11px] font-bold">Dettagli</button>
+        </div>
+      `).join('');
+    }
+
+    function openReportBatchModal(idx) {
+      const b = (state.reportBatches || [])[idx];
+      if (!b) return;
+      document.getElementById('batch-modal-meta').textContent = `${b.siteName || b.site_id} • ${b.date || ''}`;
+      document.getElementById('batch-modal-title').textContent = `Tabella (${(b.rows || []).length} righe)`;
+      document.getElementById('batch-modal-head').innerHTML = '<tr><th class="px-3 py-2">Arnia</th><th class="px-3 py-2">Operazione</th><th class="px-3 py-2">Note</th></tr>';
+      document.getElementById('batch-modal-body').innerHTML = (b.rows || []).map(r =>
+        `<tr><td class="px-3 py-2 font-bold">${escapeHtml(r.hive_id)}</td><td class="px-3 py-2">${escapeHtml(r.operation)}</td><td class="px-3 py-2">${escapeHtml(r.note)}</td></tr>`
+      ).join('');
+      document.getElementById('modal-report-batch')?.classList.remove('hidden');
+    }
+
+    function closeReportBatchModal() {
+      document.getElementById('modal-report-batch')?.classList.add('hidden');
+    }
+
+    function openHiveSheet(siteId, hiveId, row, col) {
+      const site = state.sites[siteId] || getActiveSite();
+      const history = getHiveHistory(site.site_id, hiveId);
+      document.getElementById('sheet-hive-meta').textContent = `${site.name} • F${row}-P${String(col).padStart(2, '0')}`;
+      document.getElementById('sheet-hive-title').textContent = `Scheda Arnia ${hiveId}`;
+      document.getElementById('sheet-hive-body').innerHTML = history.length
+        ? history.map(h => `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1"><div class="flex justify-between font-black text-slate-900"><span>${escapeHtml(h.operation || 'Visita')}</span><span class="text-slate-400 font-mono">${escapeHtml(h.date || '')}</span></div><p class="text-slate-700">${escapeHtml(h.note || '—')}</p></div>`).join('')
+        : '<p class="text-slate-400 text-center py-4">Nessuna visita registrata per questa arnia.</p>';
+      document.getElementById('modal-hive-sheet')?.classList.remove('hidden');
+    }
+
+    function closeHiveSheet() {
+      document.getElementById('modal-hive-sheet')?.classList.add('hidden');
+    }
+
+    let selectedCell = null;
+    let moveSource = null;
+    let draggedCell = null;
+    let searchQuery = '';
+    let viewMode = 'auto';
+    let newSitePreset = 'single';
 
     function switchTab(tab) {
       if ((tab === 'report' || tab === 'arnie') && !isUnlocked) return;
-      ['dashboard', 'arnie', 'mappe', 'report'].forEach(t => {
+      ['dashboard', 'arnie', 'mappe', 'report', 'task'].forEach(t => {
         document.getElementById(`tab-${t}`)?.classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-btn-${t}`);
         if (btn) {
@@ -1129,770 +1775,218 @@
       if (tab === 'arnie') renderArnie();
       if (tab === 'mappe') renderMappeAll();
       if (tab === 'report') renderReportTab();
+      if (tab === 'task') { syncTasksFromImportedSheets(false); renderTaskModule(); }
     }
 
-    function setArniaFilter(filter) {
-      currentArniaFilter = filter;
-      document.querySelectorAll('.arnie-filter-btn').forEach(btn => {
-        const label = btn.textContent.trim();
-        const isActive = (filter === 'all' && label === 'Tutte') || label === filter;
-        btn.classList.toggle('ring-2', isActive);
-        btn.classList.toggle('ring-amber-400', isActive);
-      });
-      renderArnie();
+    function classifyTaskPriority(text) {
+      const t = String(text || '').toLowerCase();
+      if (/\b(manca|mancante|orfana|bloccata|sgabbio|attenzione|uccisa|in bilico|non trattata|trattare a zero|problema|alert|urgente|recuperare)\b/i.test(t)) {
+        return 'alta';
+      }
+      if (/\b(candito|trattamento|trattare|ossalic|ricontrollare|coprifavo|scorte|melario|covata|sgabbata|bilanciamento|valutare)\b/i.test(t)) {
+        return 'media';
+      }
+      return 'bassa';
     }
 
-    function setApiarioFilter(siteId) {
-      currentApiarioFilter = siteId || 'all';
-      renderArnie();
-    }
+    function syncTasksFromImportedSheets(showNotify = false) {
+      if (!Array.isArray(state.tasks)) state.tasks = [];
+      const existingByKey = new Map(state.tasks.map(t => [t.sourceKey, t]));
+      const generated = [];
 
-    function setArnieSearch(val) {
-      currentArnieSearch = String(val || '').trim();
-      document.getElementById('arnie-search-clear')?.classList.toggle('hidden', !currentArnieSearch);
-      renderArnie();
-    }
-
-    function clearArnieSearch() {
-      currentArnieSearch = '';
-      const input = document.getElementById('arnie-search-input');
-      if (input) { input.value = ''; input.focus(); }
-      document.getElementById('arnie-search-clear')?.classList.add('hidden');
-      renderArnie();
-    }
-
-    function mapTypeToCode(type) {
-      const t = String(type || '').trim().toLowerCase();
-      if (t === 'cub' || t.includes('cub')) return 'CUB';
-      if (t === 'sc' || t.includes('sciame') || t.includes('polistirolo')) return 'SC';
-      return 'STD';
-    }
-
-    function getArnieFromMappe() {
-      const result = [];
       Object.values(state.sites || {}).forEach(site => {
-        const isCentola = String(site.name || site.site_id || '').toLowerCase().includes('centola');
         (site.placements || []).forEach(p => {
-          const histText = getHiveHistoryText(site.site_id, p.hive_id);
-          const flags = normalizeHiveFlags(p.flags, `${p.note || ''} ${histText}`);
-          if (isCentola && flags.melari < 1) flags.melari = 1;
-          result.push({
-            site_id: site.site_id,
-            apiario: site.name,
-            fila: p.row,
-            postazione: p.col,
-            codice: p.hive_id,
-            tipo: mapTypeToCode(p.type),
-            tipoLabel: p.type || 'Portichetto',
-            note: p.note || '',
-            flags
+          const history = getHiveHistory(site.site_id, p.hive_id);
+          const coord = `F${p.row}-P${String(p.col).padStart(2, '0')}`;
+
+          history.forEach(h => {
+            const rawVals = h.rawRow && typeof h.rawRow === 'object' ? Object.values(h.rawRow).join(' • ') : '';
+            const detail = [h.note, rawVals].filter(v => v && String(v).trim() && String(v).trim() !== '—').join(' — ');
+            const combined = `${h.operation || ''} ${detail}`;
+            const priority = classifyTaskPriority(combined);
+            if (priority === 'bassa' && !detail) return;
+
+            const sourceKey = `rep:${h.id || `${site.site_id}:${p.hive_id}:${h.date}:${h.operation}`}`;
+            const prev = existingByKey.get(sourceKey);
+            generated.push({
+              id: prev ? prev.id : `tsk_${sourceKey.replace(/[^a-zA-Z0-9_-]/g, '_')}`,
+              sourceKey,
+              auto: true,
+              site_id: site.site_id,
+              siteName: site.name,
+              hive_id: p.hive_id,
+              row: p.row,
+              col: p.col,
+              coord,
+              date: h.date || '',
+              title: (h.note && h.note.trim() && h.note.trim() !== '—') ? h.note.trim() : (h.operation || 'Controllo scheda'),
+              detail: rawVals && rawVals !== h.note ? rawVals : '',
+              priority: prev && prev.manualPriority ? prev.priority : priority,
+              manualPriority: !!(prev && prev.manualPriority),
+              done: !!(prev && prev.done)
+            });
           });
         });
       });
-      return result.sort((a, b) => a.apiario.localeCompare(b.apiario) || a.fila - b.fila || a.postazione - b.postazione);
-    }
 
-    function getHiveHistoryText(siteId, hiveCode) {
-      return getHiveHistory(siteId, hiveCode).map(h => {
-        const rawVals = h.rawRow && typeof h.rawRow === 'object' ? Object.values(h.rawRow).join(' ') : '';
-        return `${h.operation || ''} ${h.note || ''} ${rawVals}`;
-      }).join(' ');
-    }
-
-    function detectFlagsFromText(text) {
-      const t = String(text || '').toLowerCase();
-      const alert = /\b(alert|attenzione|problema|manca|mancante|orfana|debole|saccheggio|malattia|anomalia|morta|vuota)\b/i.test(t) || t.includes('⚠');
-      const celle = /\b(celle?\s*real[ie]|fa\s*celle|sciamatur[ae]|cella\s*reale)\b/i.test(t) || t.includes('👑');
-      const ingabbiata = /\b(ingabbiat[ae]|gabbiett[ae]|gabbia|confinat[ae])\b/i.test(t) || t.includes('🔒');
-      let melari = 0;
-      const melMatch = t.match(/(\d+)\s*melari[oi]?/i);
-      if (melMatch) melari = parseInt(melMatch[1], 10) || 0;
-      else if (/\bmelari[oi]?\b/i.test(t)) melari = 1;
-      let kg = 0;
-      const kgMatch = t.match(/(\d+(?:[.,]\d+)?)\s*kg\b/i);
-      if (kgMatch) kg = parseFloat(kgMatch[1].replace(',', '.')) || 0;
-      return { alert, celle, ingabbiata, melari, kg };
-    }
-
-    function normalizeHiveFlags(existingFlags, noteText) {
-      const base = existingFlags && typeof existingFlags === 'object'
-        ? {
-            alert: !!existingFlags.alert,
-            celle: !!existingFlags.celle,
-            ingabbiata: !!existingFlags.ingabbiata,
-            melari: Number(existingFlags.melari) || 0,
-            kg: Number(existingFlags.kg) || 0
-          }
-        : { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 };
-      const auto = detectFlagsFromText(noteText);
-      return {
-        alert: base.alert || auto.alert,
-        celle: base.celle || auto.celle,
-        ingabbiata: base.ingabbiata || auto.ingabbiata,
-        melari: base.melari > 0 ? base.melari : auto.melari,
-        kg: base.kg > 0 ? base.kg : auto.kg
-      };
-    }
-
-    function renderHiveFlagsHtml(flags, compact = false) {
-      if (!flags) return '';
-      const chips = [];
-      const pad = compact ? 'px-1 py-0.5 text-[9px]' : 'px-1.5 py-0.5 text-[10px]';
-      if (flags.alert) chips.push(`<span title="Alert generico" class="${pad} rounded bg-rose-100 text-rose-800 border border-rose-300 font-black">⚠️</span>`);
-      if (flags.celle) chips.push(`<span title="Regina fa celle reali" class="${pad} rounded bg-amber-100 text-amber-900 border border-amber-300 font-black">👑</span>`);
-      if (flags.ingabbiata) chips.push(`<span title="Regina ingabbiata" class="${pad} rounded bg-slate-800 text-white border border-slate-700 font-black">🔒</span>`);
-      if (flags.melari > 0) chips.push(`<span title="Melari presenti" class="${pad} rounded bg-sky-100 text-sky-900 border border-sky-300 font-black">📦 ${flags.melari}</span>`);
-      if (flags.kg > 0) chips.push(`<span title="Miele prodotto" class="${pad} rounded bg-emerald-100 text-emerald-900 border border-emerald-300 font-black">🍯 ${flags.kg}kg</span>`);
-      if (!chips.length) return '';
-      return `<div class="flex flex-wrap items-center gap-1 mt-1">${chips.join('')}</div>`;
-    }
-
-    function renderDashboard() {
-      const arnie = getArnieFromMappe();
-      const caged = arnie.filter(a => a.flags && a.flags.ingabbiata);
-      const totalKg = arnie.reduce((sum, a) => sum + ((a.flags && Number(a.flags.kg)) || 0), 0);
-
-      document.getElementById('kpi-total-arnie').textContent = arnie.length;
-      document.getElementById('kpi-total-apiari').textContent = Object.keys(state.sites || {}).length;
-      document.getElementById('kpi-total-caged').textContent = caged.length;
-      document.getElementById('kpi-total-kg').textContent = Math.round(totalKg * 10) / 10;
-
-      const byType = { STD: 0, CUB: 0, SC: 0 };
-      arnie.forEach(a => { byType[a.tipo] = (byType[a.tipo] || 0) + 1; });
-      const dashTypes = document.getElementById('dash-types');
-      if (dashTypes) {
-        dashTypes.innerHTML = [
-          { code: 'STD', label: 'Portichetto (STD)', count: byType.STD },
-          { code: 'CUB', label: 'Cubica (CUB)', count: byType.CUB },
-          { code: 'SC', label: 'Sciame (SC)', count: byType.SC }
-        ].map(t => `
-          <div class="flex items-center justify-between text-xs font-bold">
-            <span class="px-2 py-0.5 rounded-lg border ${typeBadgeClass(t.code)}">${t.label}</span>
-            <span class="font-black text-slate-900">${t.count}</span>
-          </div>
-        `).join('');
-      }
-
-      const dashApiari = document.getElementById('dash-apiari');
-      if (dashApiari) {
-        dashApiari.innerHTML = Object.values(state.sites || {}).map(s => `
-          <div class="flex items-center justify-between text-xs font-bold border-b border-slate-100 pb-1.5">
-            <span class="text-slate-800">${escapeHtml(s.name)}</span>
-            <span class="font-black text-slate-900">${(s.placements || []).length} arnie</span>
-          </div>
-        `).join('');
-      }
-
-      const dashAlerts = document.getElementById('dash-alerts');
-      if (dashAlerts) {
-        dashAlerts.innerHTML = caged.length
-          ? caged.map(a => `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 font-bold text-amber-900">🔒 ${escapeHtml(a.codice)} — ${escapeHtml(a.apiario)} (F${a.fila}-P${String(a.postazione).padStart(2, '0')})</div>`).join('')
-          : '<p class="text-slate-400 font-semibold">Nessuna regina attualmente ingabbiata.</p>';
+      const manualTasks = state.tasks.filter(t => !t.auto);
+      state.tasks = [...generated, ...manualTasks];
+      saveState();
+      if (showNotify) {
+        renderTaskModule();
+        showToast(`Agganciati ${generated.length} task dalle schede`);
       }
     }
 
-    function renderArnie() {
-      const apiarioSelect = document.getElementById('arnie-apiario-filter');
-      if (apiarioSelect) {
-        const sites = Object.values(state.sites || {});
-        if (currentApiarioFilter !== 'all' && !state.sites[currentApiarioFilter]) {
-          currentApiarioFilter = 'all';
-        }
-        apiarioSelect.innerHTML = `<option value="all">Tutti gli apiari</option>` +
-          sites.map(s => `<option value="${escapeHtml(s.site_id)}">${escapeHtml(s.name)}</option>`).join('');
-        apiarioSelect.value = currentApiarioFilter;
+    function populateTaskHiveSelect() {
+      const siteId = document.getElementById('task-manual-site')?.value || state.activeSiteId;
+      const site = state.sites[siteId];
+      const sel = document.getElementById('task-manual-hive');
+      if (!sel) return;
+      const list = (site && site.placements) ? site.placements : [];
+      sel.innerHTML = list.length
+        ? list.map(p => `<option value="${escapeHtml(p.hive_id)}">${escapeHtml(p.hive_id)} (F${p.row}-P${String(p.col).padStart(2, '0')})</option>`).join('')
+        : '<option value="">Nessuna arnia</option>';
+    }
+
+    function addManualTask(e) {
+      e.preventDefault();
+      if (!isUnlocked) return;
+      const siteId = document.getElementById('task-manual-site')?.value || state.activeSiteId;
+      const hiveId = document.getElementById('task-manual-hive')?.value || '';
+      const priority = document.getElementById('task-manual-priority')?.value || 'media';
+      const title = (document.getElementById('task-manual-title')?.value || '').trim();
+      if (!title) return;
+      const site = state.sites[siteId];
+      const placement = site ? findMatchingPlacement(site.placements, hiveId) : null;
+      if (!Array.isArray(state.tasks)) state.tasks = [];
+      state.tasks.push({
+        id: 'tsk_man_' + Date.now(),
+        sourceKey: 'man_' + Date.now(),
+        auto: false,
+        site_id: siteId,
+        siteName: site ? site.name : siteId,
+        hive_id: placement ? placement.hive_id : (hiveId || 'Generico'),
+        row: placement ? placement.row : 1,
+        col: placement ? placement.col : 1,
+        coord: placement ? `F${placement.row}-P${String(placement.col).padStart(2, '0')}` : '—',
+        date: new Date().toISOString().slice(0, 10),
+        title,
+        detail: 'Task manuale',
+        priority,
+        manualPriority: true,
+        done: false
+      });
+      document.getElementById('task-manual-title').value = '';
+      saveState();
+      renderTaskModule();
+      showToast('Task aggiunto');
+    }
+
+    function toggleTaskDone(taskId) {
+      if (!isUnlocked) { showToast('Solo Admin può modificare i task'); return; }
+      const t = (state.tasks || []).find(x => x.id === taskId);
+      if (!t) return;
+      t.done = !t.done;
+      saveState();
+      renderTaskModule();
+    }
+
+    function setTaskPriority(taskId, priority) {
+      if (!isUnlocked) { showToast('Solo Admin può modificare le priorità'); return; }
+      const t = (state.tasks || []).find(x => x.id === taskId);
+      if (!t) return;
+      t.priority = priority;
+      t.manualPriority = true;
+      saveState();
+      renderTaskModule();
+    }
+
+    function deleteManualTask(taskId) {
+      if (!isUnlocked) { showToast('Solo Admin può eliminare i task'); return; }
+      state.tasks = (state.tasks || []).filter(x => x.id !== taskId);
+      saveState();
+      renderTaskModule();
+      showToast('Task rimosso');
+    }
+
+    function renderTaskModule() {
+      const sites = Object.values(state.sites || {});
+      const siteFilter = document.getElementById('task-site-filter');
+      const manualSite = document.getElementById('task-manual-site');
+      document.getElementById('task-manual-form')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('task-readonly-badge')?.classList.toggle('hidden', isUnlocked);
+      const resyncBtn = document.querySelector('#tab-task button[onclick*="syncTasksFromImportedSheets"]');
+      resyncBtn?.classList.toggle('hidden', !isUnlocked);
+      if (siteFilter) {
+        const cur = siteFilter.value || 'all';
+        siteFilter.innerHTML = `<option value="all">Tutti gli apiari</option>` + sites.map(s => `<option value="${escapeHtml(s.site_id)}">${escapeHtml(s.name)}</option>`).join('');
+        siteFilter.value = cur;
+      }
+      if (manualSite) {
+        const cur = manualSite.value || state.activeSiteId;
+        manualSite.innerHTML = sites.map(s => `<option value="${escapeHtml(s.site_id)}">${escapeHtml(s.name)}</option>`).join('');
+        manualSite.value = state.sites[cur] ? cur : (sites[0]?.site_id || '');
+        populateTaskHiveSelect();
       }
 
-      const all = getArnieFromMappe();
-      const q = currentArnieSearch.toLowerCase();
-      const filtered = all.filter(a => {
-        if (currentApiarioFilter !== 'all' && a.site_id !== currentApiarioFilter) return false;
-        if (currentArniaFilter !== 'all' && a.tipo !== currentArniaFilter) return false;
-        if (q) {
-          const coord = `f${a.fila}-p${String(a.postazione).padStart(2, '0')}`;
-          const matchCode = String(a.codice || '').toLowerCase().includes(q);
-          const matchNote = String(a.note || '').toLowerCase().includes(q);
-          const matchApiario = String(a.apiario || '').toLowerCase().includes(q);
-          const matchCoord = coord.includes(q);
-          if (!matchCode && !matchNote && !matchApiario && !matchCoord) return false;
-        }
+      const siteVal = siteFilter ? siteFilter.value : 'all';
+      const statusVal = document.getElementById('task-status-filter')?.value || 'open';
+
+      const filtered = (state.tasks || []).filter(t => {
+        if (siteVal !== 'all' && t.site_id !== siteVal) return false;
+        if (statusVal === 'open' && t.done) return false;
+        if (statusVal === 'done' && !t.done) return false;
         return true;
       });
 
-      const countEl = document.getElementById('arnie-count');
-      if (countEl) countEl.textContent = `${filtered.length} arnie`;
-
-      const container = document.getElementById('arnie-list');
-      if (!filtered.length) {
-        container.innerHTML = `<div class="bg-white rounded-2xl p-6 border border-dashed border-slate-300 text-center text-xs font-bold text-slate-500">Nessuna arnia trovata in Mappe con i filtri selezionati.</div>`;
-        return;
-      }
-
-      const grouped = {};
-      filtered.forEach(a => {
-        if (!grouped[a.site_id]) grouped[a.site_id] = { name: a.apiario, items: [] };
-        grouped[a.site_id].items.push(a);
+      const groups = { alta: [], media: [], bassa: [] };
+      filtered.forEach(t => {
+        const p = groups[t.priority] ? t.priority : 'bassa';
+        groups[p].push(t);
       });
 
-      container.innerHTML = Object.entries(grouped).map(([siteId, group]) => `
-        <div class="space-y-2.5">
-          <div class="flex items-center justify-between px-1">
-            <h3 class="text-sm font-black text-slate-800">${escapeHtml(group.name)}</h3>
-            <span class="text-[11px] font-bold text-slate-500">${group.items.length} arnie</span>
-          </div>
-          <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            ${group.items.map(a => {
-              const recCount = getHiveHistory(siteId, a.codice).length;
-              return `
-              <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-sm font-black text-slate-900">${escapeHtml(a.codice)}</span>
-                  <div class="flex items-center gap-1.5">
-                    <span class="px-2 py-0.5 rounded-lg border text-[10px] font-black ${typeBadgeClass(a.tipo)}">${a.tipo}</span>
-                    ${isUnlocked ? `<button type="button" onclick="deleteArniaFromMappe('${escapeHtml(siteId)}', ${a.fila}, ${a.postazione})" class="px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-black transition">Elimina</button>` : ''}
-                  </div>
-                </div>
-                <p class="text-xs font-semibold text-slate-500">Fila ${a.fila} • Pos. ${String(a.postazione).padStart(2, '0')} • ${escapeHtml(a.tipoLabel)}</p>
-                ${renderHiveFlagsHtml(a.flags, false)}
-                ${a.note ? `<p class="text-[11px] font-medium text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">${escapeHtml(a.note)}</p>` : ''}
-                <div class="pt-1 flex items-center justify-between border-t border-slate-100">
-                  <span class="text-[10px] font-bold text-slate-400">${recCount} eventi in scheda</span>
-                  <button type="button" onclick="openHiveSheet('${escapeHtml(siteId)}', '${escapeHtml(a.codice).replace(/'/g, "\\'")}', ${a.fila}, ${a.postazione})" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-300 text-[10px] font-black transition">Scheda</button>
-                </div>
-              </div>`;
-            }).join('')}
-          </div>
-        </div>
-      `).join('');
-    }
+      document.getElementById('task-count-alta').textContent = `Alta: ${groups.alta.length}`;
+      document.getElementById('task-count-media').textContent = `Media: ${groups.media.length}`;
+      document.getElementById('task-count-bassa').textContent = `Bassa: ${groups.bassa.length}`;
+      document.getElementById('task-hdr-alta').textContent = groups.alta.length;
+      document.getElementById('task-hdr-media').textContent = groups.media.length;
+      document.getElementById('task-hdr-bassa').textContent = groups.bassa.length;
 
-    function deleteArniaFromMappe(siteId, row, col) {
-      if (!isUnlocked) return;
-      const site = state.sites && state.sites[siteId];
-      if (!site) return;
-      const idx = (site.placements || []).findIndex(p => p.row === row && p.col === col);
-      if (idx === -1) return;
-      const [removed] = site.placements.splice(idx, 1);
-      saveState();
-      renderArnie();
-      renderDashboard();
-      if (siteId === state.activeSiteId) renderMappeAll();
-      showToast(`Arnia ${removed.hive_id} eliminata da ${site.name}`);
-    }
-
-    function normalizeHiveKey(code) {
-      return String(code || '').trim().toLowerCase().replace(/\s+/g, ' ');
-    }
-
-    function normalizeHiveLooseKey(code) {
-      let s = normalizeHiveKey(code)
-        .replace(/\(.*?\)/g, ' ')
-        .replace(/^arnia\s*/i, '')
-        .replace(/^arn[-\s_]*/i, '')
-        .replace(/^n[°o\.]?\s*/i, '')
-        .replace(/\b(cub|std|sc|cubica|portichetto)\b/gi, ' ')
-        .replace(/^p\s+(\d+)/i, 'pol $1')
-        .replace(/[-_]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-      if (/^\d+$/.test(s)) return String(parseInt(s, 10));
-      return s;
-    }
-
-    function findMatchingPlacement(placements, hiveCode) {
-      const target = normalizeHiveKey(hiveCode);
-      const targetLoose = normalizeHiveLooseKey(hiveCode);
-      return (placements || []).find(pl => {
-        const k = normalizeHiveKey(pl.hive_id);
-        return k === target || (targetLoose && normalizeHiveLooseKey(pl.hive_id) === targetLoose);
-      }) || null;
-    }
-
-    function mergeNotes(oldNote, newNote) {
-      const a = String(oldNote || '').trim();
-      const b = String(newNote || '').trim();
-      if (!b || b === '—') return a;
-      if (!a || a === 'Censita da Report') return b;
-      if (a.toLowerCase().includes(b.toLowerCase())) return a;
-      if (b.toLowerCase().includes(a.toLowerCase())) return b;
-      return `${a} • ${b}`;
-    }
-
-    function getHiveHistory(siteId, hiveCode) {
-      const target = normalizeHiveKey(hiveCode);
-      const targetLoose = normalizeHiveLooseKey(hiveCode);
-      return (state.reports || []).filter(r => {
-        if (r.site_id !== siteId) return false;
-        const k = normalizeHiveKey(r.hive_id);
-        return k === target || (targetLoose && normalizeHiveLooseKey(r.hive_id) === targetLoose);
-      }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    }
-
-    function openHiveSheet(siteId, hiveCode, fila, postazione) {
-      const site = state.sites[siteId];
-      const history = getHiveHistory(siteId, hiveCode);
-      document.getElementById('sheet-hive-meta').textContent = `${site ? site.name : siteId} • Fila ${fila} • Pos. ${String(postazione).padStart(2, '0')}`;
-      document.getElementById('sheet-hive-title').textContent = `Scheda Arnia ${hiveCode}`;
-      const body = document.getElementById('sheet-hive-body');
-      if (!history.length) {
-        body.innerHTML = `<p class="text-slate-400 text-center py-6">Nessuna operazione registrata dai report per questa arnia.</p>`;
-      } else {
-        body.innerHTML = history.map(h => {
-          const fullRowHtml = h.rawRow && typeof h.rawRow === 'object'
-            ? `<div class="mt-2 pt-2 border-t border-slate-200 grid grid-cols-1 gap-1">
-                ${Object.entries(h.rawRow).map(([k, v]) => `
-                  <div class="flex items-start justify-between gap-2 text-[10px]">
-                    <span class="font-bold text-slate-500 uppercase shrink-0">${escapeHtml(k)}</span>
-                    <span class="font-semibold text-slate-800 text-right break-words">${escapeHtml(v || '—')}</span>
-                  </div>
-                `).join('')}
-              </div>`
-            : (h.rawLine ? `<div class="mt-2 pt-2 border-t border-slate-200 font-mono text-[10px] text-slate-600 break-all bg-white p-1.5 rounded border border-slate-200">${escapeHtml(h.rawLine)}</div>` : '');
-          return `
-            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-black text-slate-900">${escapeHtml(h.operation || 'Operazione')}</span>
-                <span class="text-[10px] font-bold text-slate-500">${escapeHtml(h.date || '')}</span>
-              </div>
-              ${h.note ? `<p class="text-slate-700 font-medium">${escapeHtml(h.note)}</p>` : ''}
-              <p class="text-[10px] text-slate-400 font-semibold">Operatore: ${escapeHtml(h.operator || '—')}</p>
-              ${fullRowHtml}
-            </div>
-          `;
-        }).join('');
-      }
-      document.getElementById('modal-hive-sheet').classList.remove('hidden');
-    }
-
-    function closeHiveSheet() {
-      document.getElementById('modal-hive-sheet').classList.add('hidden');
-    }
-
-    function renderReportTab() {
-      const sel = document.getElementById('report-site-select');
-      if (sel) {
-        const current = sel.value || state.activeSiteId;
-        sel.innerHTML = Object.values(state.sites || {}).map(s =>
-          `<option value="${escapeHtml(s.site_id)}" ${s.site_id === current ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
-        ).join('');
-      }
-      const dateInput = document.getElementById('report-date-input');
-      if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
-      renderReportBatches();
-      analyzeReportInput();
-    }
-
-    function loadReportFile(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        document.getElementById('report-raw-input').value = String(ev.target.result || '');
-        analyzeReportInput();
-        showToast(`Caricato "${file.name}"`);
-      };
-      reader.readAsText(file, 'UTF-8');
-      event.target.value = '';
-    }
-
-    function parseReportText(raw, defaultDate, defaultOp) {
-      const lines = String(raw || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const rows = [];
-      let colMap = { date: -1, op: -1, hive: -1, note: -1, operator: -1 };
-      let headers = [];
-      let isHeaderParsed = false;
-      let dataLineNum = 0;
-
-      const splitCsvLine = (line, sep) => {
-        const out = []; let cur = ''; let inQ = false;
-        for (let i = 0; i < line.length; i++) {
-          const ch = line[i];
-          if (ch === '"') inQ = !inQ;
-          else if (ch === sep && !inQ) { out.push(cur.trim()); cur = ''; }
-          else cur += ch;
-        }
-        out.push(cur.trim());
-        return out;
-      };
-
-      lines.forEach((line, idx) => {
-        let cells = [];
-        if (line.startsWith('|')) {
-          cells = line.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
-          if (cells.length < 2 || cells.every(c => /^[:\-\s]+$/.test(c))) return;
-        } else {
-          const countC = (line.match(/,/g) || []).length;
-          const countS = (line.match(/;/g) || []).length;
-          const countT = (line.match(/\t/g) || []).length;
-          const sep = (countT > countC && countT > countS) ? '\t' : (countS > countC ? ';' : ',');
-          cells = splitCsvLine(line, sep).map(c => c.replace(/^"|"$/g, '').replace(/\t/g, ' ').trim());
-        }
-        const lower = cells.map(c => c.toLowerCase());
-        const looksHeader = lower.some(h => h.includes('arnia') || h.includes('codice') || h.includes('operaz'));
-        if ((!isHeaderParsed && looksHeader && idx === 0) || (line.startsWith('|') && looksHeader && !cells.some(c => /^\d+$/.test(c)))) {
-          colMap = { date: -1, op: -1, hive: -1, note: -1, operator: -1 };
-          headers = cells.slice();
-          lower.forEach((h, i) => {
-            if (h === 'data' || h.includes('date')) colMap.date = i;
-            else if (h.includes('operaz') || h === 'tipo') colMap.op = i;
-            else if (h.includes('not') || h.includes('stato') || h.includes('desc')) colMap.note = i;
-            else if (h.includes('operatore')) colMap.operator = i;
-            else if (h.includes('codice') || h.includes('arnia') || h.includes('hive') || /^n[°o\.\s]*(arnia)?$/i.test(h) || h.includes('numero')) colMap.hive = i;
-          });
-          isHeaderParsed = true;
+      ['alta', 'media', 'bassa'].forEach(prio => {
+        const col = document.getElementById(`task-col-${prio}`);
+        if (!col) return;
+        const items = groups[prio];
+        if (!items.length) {
+          col.innerHTML = `<p class="text-xs text-slate-400 font-semibold text-center py-6">Nessun task in questa priorità.</p>`;
           return;
         }
-
-        dataLineNum += 1;
-
-        const hiveId = String(colMap.hive !== -1 ? (cells[colMap.hive] ?? '') : (cells[0] ?? '')).trim();
-        if (!hiveId || hiveId === '—' || hiveId === '-') return;
-        const operation = String(colMap.op !== -1 ? (cells[colMap.op] ?? 'Aggiornamento') : (cells[1] ?? 'Aggiornamento')).trim() || 'Aggiornamento';
-        if (operation.toLowerCase() === 'mappa apiario') return;
-        const note = String(colMap.note !== -1 ? (cells[colMap.note] ?? '') : (cells[2] ?? '')).trim();
-        const date = String(colMap.date !== -1 && cells[colMap.date] ? cells[colMap.date] : defaultDate).trim();
-        const operator = String(colMap.operator !== -1 && cells[colMap.operator] ? cells[colMap.operator] : defaultOp).trim();
-
-        const rawRow = {};
-        cells.forEach((val, i) => {
-          const label = (headers[i] && headers[i].trim()) ? headers[i].trim() : `Colonna ${i + 1}`;
-          rawRow[label] = String(val ?? '').trim();
-        });
-
-        rows.push({ lineNum: dataLineNum, date, hive_id: hiveId, operation, note: note === '—' ? '' : note, operator, rawRow, rawLine: line });
-      });
-      return rows;
-    }
-
-    function analyzeReportInput() {
-      const siteId = document.getElementById('report-site-select')?.value;
-      const raw = document.getElementById('report-raw-input')?.value || '';
-      const defDate = document.getElementById('report-date-input')?.value || new Date().toISOString().slice(0, 10);
-      const defOp = document.getElementById('report-operator-input')?.value || '';
-      const card = document.getElementById('report-preview-card');
-      const badges = document.getElementById('report-verify-badges');
-      const tbody = document.getElementById('report-preview-body');
-      const summary = document.getElementById('report-preview-summary');
-      const siteInfo = document.getElementById('report-site-info');
-
-      if (siteInfo && siteId && state.sites[siteId]) {
-        const countInSite = (state.sites[siteId].placements || []).length;
-        const sample = (state.sites[siteId].placements || []).slice(0, 5).map(p => p.hive_id).join(', ');
-        siteInfo.textContent = `${countInSite} arnie in mappa${sample ? ' (' + sample + (countInSite > 5 ? ', …' : '') + ')' : ''}`;
-      } else if (siteInfo) {
-        siteInfo.textContent = '';
-      }
-
-      if (!raw.trim() || !siteId || !state.sites[siteId]) {
-        lastParsedReportRows = [];
-        card?.classList.add('hidden');
-        if (badges) badges.innerHTML = '';
-        return;
-      }
-
-      const site = state.sites[siteId];
-      const parsed = parseReportText(raw, defDate, defOp);
-
-      let okCount = 0;
-      let errCount = 0;
-      lastParsedReportRows = parsed.map(r => {
-        const matchedPlacement = findMatchingPlacement(site.placements, r.hive_id);
-        const exists = !!matchedPlacement;
-        if (exists) okCount++; else errCount++;
-        return { ...r, site_id: siteId, matched: exists, matchedHiveId: matchedPlacement ? matchedPlacement.hive_id : r.hive_id };
-      });
-
-      card?.classList.remove('hidden');
-      if (badges) {
-        badges.innerHTML = `
-          <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900 border border-emerald-300">✓ ${okCount} unite a esistenti in ${escapeHtml(site.name)}</span>
-          ${errCount > 0 ? `<span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900 border border-rose-300">⚠ ${errCount} non trovate</span>` : ''}
-        `;
-      }
-      if (summary) summary.textContent = `${lastParsedReportRows.length} righe analizzate`;
-      if (tbody) {
-        tbody.innerHTML = lastParsedReportRows.map(r => `
-          <tr class="${r.matched ? 'hover:bg-emerald-50/40' : 'bg-rose-50 text-rose-900'}">
-            <td class="px-3 py-2 whitespace-nowrap font-mono font-bold text-slate-500">#${r.lineNum}</td>
-            <td class="px-3 py-2 whitespace-nowrap font-black text-[10px]">
-              ${r.matched
-                ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">UNISCI → ${escapeHtml(r.matchedHiveId)}</span>`
-                : `<div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="px-2 py-0.5 rounded bg-rose-200 text-rose-900">NON IN MAPPA</span>
-                    ${isUnlocked ? `<button type="button" onclick="quickAddHiveFromReport('${escapeHtml(siteId)}', '${escapeHtml(r.hive_id).replace(/'/g, "\\'")}', '${escapeHtml((r.rawRow && (r.rawRow.tipologia || r.rawRow.tipo)) || '').replace(/'/g, "\\'")}')" class="px-2 py-0.5 rounded bg-slate-900 hover:bg-slate-800 text-amber-300 text-[10px] font-black transition">+ Censici</button>
-                    <button type="button" onclick="openImputeModal(${r.lineNum - 1})" class="px-2 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-[10px] font-black transition">Imputa a…</button>` : ''}
-                  </div>`}
-            </td>
-            <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(r.date)}</td>
-            <td class="px-3 py-2 whitespace-nowrap font-black">${escapeHtml(r.hive_id)}</td>
-            <td class="px-3 py-2 whitespace-nowrap">${escapeHtml(r.operation)}</td>
-            <td class="px-3 py-2">${escapeHtml(r.note)}</td>
-          </tr>
-        `).join('');
-      }
-    }
-
-    function quickAddHiveFromReport(siteId, hiveId, rawType) {
-      if (!isUnlocked) return;
-      const site = state.sites && state.sites[siteId];
-      if (!site || !hiveId) return;
-      if (!Array.isArray(site.placements)) site.placements = [];
-
-      const existing = findMatchingPlacement(site.placements, hiveId);
-      if (existing) {
-        analyzeReportInput();
-        showToast(`Già presente come "${existing.hive_id}" in ${site.name}`);
-        return;
-      }
-
-      const occupied = new Set(site.placements.map(p => `${p.row}-${p.col}`));
-      let targetRow = -1, targetCol = -1;
-      for (let r = 1; r <= site.rows; r++) {
-        for (let c = 1; c <= site.cols; c++) {
-          if (!occupied.has(`${r}-${c}`)) { targetRow = r; targetCol = c; break; }
-        }
-        if (targetRow !== -1) break;
-      }
-      if (targetRow === -1) {
-        if (site.cols < 60) {
-          site.cols += 1;
-          targetRow = site.rows;
-          targetCol = site.cols;
-        } else {
-          site.rows = Math.min(15, site.rows + 1);
-          targetRow = site.rows;
-          targetCol = 1;
-        }
-      }
-
-      const type = normalizeHiveType(rawType || (/sciame|pol|mont/i.test(hiveId) ? 'Sciame' : 'Cubica'));
-      site.placements.push({
-        row: targetRow,
-        col: targetCol,
-        hive_id: hiveId.trim(),
-        type,
-        note: 'Censita da Report'
-      });
-
-      saveState();
-      analyzeReportInput();
-      renderArnie();
-      renderDashboard();
-      if (siteId === state.activeSiteId) renderMappeAll();
-      showToast(`Arnia "${hiveId}" censita in ${site.name} (${formatCoord(targetRow, targetCol)})`);
-    }
-
-    function applyReportToHives() {
-      const valid = lastParsedReportRows.filter(r => r.matched);
-      if (!valid.length) {
-        showToast('Nessuna riga valida da applicare (controlla le discrepanze)');
-        return;
-      }
-      if (!Array.isArray(state.reports)) state.reports = [];
-      if (!Array.isArray(state.reportBatches)) state.reportBatches = [];
-
-      const siteId = document.getElementById('report-site-select')?.value || state.activeSiteId;
-      const siteName = state.sites[siteId]?.name || siteId;
-      const defDate = document.getElementById('report-date-input')?.value || new Date().toISOString().slice(0, 10);
-      const defOp = document.getElementById('report-operator-input')?.value || '';
-
-      state.reportBatches.push({
-        id: 'batch_' + Date.now(),
-        createdAt: new Date().toISOString(),
-        date: defDate,
-        site_id: siteId,
-        siteName,
-        operator: defOp,
-        appliedCount: valid.length,
-        totalCount: lastParsedReportRows.length,
-        rows: lastParsedReportRows.map(r => ({
-          lineNum: r.lineNum,
-          matched: r.matched,
-          date: r.date,
-          hive_id: r.hive_id,
-          operation: r.operation,
-          note: r.note,
-          rawRow: r.rawRow || null
-        }))
-      });
-
-      valid.forEach(r => {
-        const siteObj = state.sites[r.site_id];
-        const matchedPlacement = siteObj ? findMatchingPlacement(siteObj.placements, r.hive_id) : null;
-        const canonicalHiveId = matchedPlacement ? matchedPlacement.hive_id : r.hive_id;
-
-        state.reports.push({
-          id: 'rep_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-          site_id: r.site_id,
-          hive_id: canonicalHiveId,
-          date: r.date,
-          operation: r.operation,
-          note: r.note,
-          operator: r.operator,
-          rawRow: r.rawRow || null,
-          rawLine: r.rawLine || ''
-        });
-
-        if (matchedPlacement) {
-          const rawValuesText = r.rawRow && typeof r.rawRow === 'object' ? Object.values(r.rawRow).join(' ') : '';
-          const combinedText = `${r.operation || ''} ${r.note || ''} ${rawValuesText}`;
-          const detected = detectFlagsFromText(combinedText);
-          const cur = matchedPlacement.flags || { alert: false, celle: false, ingabbiata: false, melari: 0, kg: 0 };
-          matchedPlacement.flags = {
-            alert: cur.alert || detected.alert,
-            celle: cur.celle || detected.celle,
-            ingabbiata: cur.ingabbiata || detected.ingabbiata,
-            melari: detected.melari > 0 ? detected.melari : (cur.melari || 0),
-            kg: detected.kg > 0 ? detected.kg : (cur.kg || 0)
-          };
-          if (r.note) {
-            matchedPlacement.note = mergeNotes(matchedPlacement.note, r.note);
-          }
-        }
-      });
-      const skipped = lastParsedReportRows.length - valid.length;
-      saveState();
-      renderReportBatches();
-      renderArnie();
-      renderDashboard();
-      if (state.activeSiteId) renderMappeAll();
-      showToast(`Unite ${valid.length} righe a schede esistenti${skipped > 0 ? ` (${skipped} saltate)` : ''}`);
-    }
-
-    function renderReportBatches() {
-      const countEl = document.getElementById('report-batches-count');
-      const listEl = document.getElementById('report-batches-list');
-      const batches = (state.reportBatches || []).slice().reverse();
-      if (countEl) countEl.textContent = `${batches.length} tabelle`;
-      if (!listEl) return;
-      if (!batches.length) {
-        listEl.innerHTML = `<p class="text-slate-400 font-semibold py-2">Nessuna tabella importata nello storico.</p>`;
-        return;
-      }
-      listEl.innerHTML = batches.map(b => `
-        <button type="button" onclick="openReportBatchModal('${escapeHtml(b.id)}')" class="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 transition flex items-center justify-between gap-3">
-          <div>
-            <div class="font-black text-slate-900">${escapeHtml(b.siteName || b.site_id)} • ${escapeHtml(b.date || '')}</div>
-            <div class="text-[11px] font-semibold text-slate-500">${b.appliedCount}/${b.totalCount} righe applicate${b.operator ? ' • ' + escapeHtml(b.operator) : ''}</div>
+        col.innerHTML = items.map(t => `
+          <div class="rounded-xl border ${t.done ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-slate-200 bg-white'} p-3 space-y-2 shadow-2xs">
+            <div class="flex items-start justify-between gap-2">
+              <label class="flex items-start gap-2 ${isUnlocked ? 'cursor-pointer' : 'cursor-default'} min-w-0">
+                <input type="checkbox" ${t.done ? 'checked' : ''} ${isUnlocked ? '' : 'disabled'} onchange="toggleTaskDone('${escapeHtml(t.id)}')" class="mt-0.5 w-4 h-4 accent-emerald-600 rounded shrink-0 ${isUnlocked ? '' : 'opacity-70'}" />
+                <div class="min-w-0">
+                  <div class="text-xs font-black text-slate-900 ${t.done ? 'line-through text-slate-500' : ''}">${escapeHtml(t.hive_id)} • <span class="text-slate-500 font-bold">${escapeHtml(t.siteName || t.site_id)} (${escapeHtml(t.coord || '')})</span></div>
+                  <p class="text-xs font-semibold text-slate-700 mt-0.5 break-words">${escapeHtml(t.title)}</p>
+                </div>
+              </label>
+              ${(isUnlocked && !t.auto) ? `<button type="button" onclick="deleteManualTask('${escapeHtml(t.id)}')" class="text-slate-400 hover:text-rose-600 font-black text-sm leading-none">&times;</button>` : ''}
+            </div>
+            ${t.detail ? `<p class="text-[10px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1 truncate" title="${escapeHtml(t.detail)}">${escapeHtml(t.detail)}</p>` : ''}
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+              <div class="flex items-center gap-1">
+                <button type="button" ${isUnlocked ? `onclick="setTaskPriority('${escapeHtml(t.id)}', 'alta')"` : 'disabled'} class="px-1.5 py-0.5 rounded text-[10px] font-black ${t.priority === 'alta' ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600'} ${isUnlocked ? '' : 'opacity-75 cursor-default'}">A</button>
+                <button type="button" ${isUnlocked ? `onclick="setTaskPriority('${escapeHtml(t.id)}', 'media')"` : 'disabled'} class="px-1.5 py-0.5 rounded text-[10px] font-black ${t.priority === 'media' ? 'bg-amber-400 text-slate-950' : 'bg-slate-100 text-slate-600'} ${isUnlocked ? '' : 'opacity-75 cursor-default'}">M</button>
+                <button type="button" ${isUnlocked ? `onclick="setTaskPriority('${escapeHtml(t.id)}', 'bassa')"` : 'disabled'} class="px-1.5 py-0.5 rounded text-[10px] font-black ${t.priority === 'bassa' ? 'bg-sky-600 text-white' : 'bg-slate-100 text-slate-600'} ${isUnlocked ? '' : 'opacity-75 cursor-default'}">B</button>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] font-bold text-slate-400">${escapeHtml(t.date || '')}</span>
+                <button type="button" onclick="openHiveSheet('${escapeHtml(t.site_id)}', '${escapeHtml(t.hive_id).replace(/'/g, "\\'")}', ${t.row || 1}, ${t.col || 1})" class="px-2 py-0.5 rounded bg-slate-900 text-amber-300 text-[10px] font-black">Scheda</button>
+              </div>
+            </div>
           </div>
-          <span class="text-[11px] font-black text-amber-700">Apri tabella ›</span>
-        </button>
-      `).join('');
-    }
-
-    function openReportBatchModal(batchId) {
-      const batch = (state.reportBatches || []).find(b => b.id === batchId);
-      if (!batch) return;
-      document.getElementById('batch-modal-meta').textContent = `${batch.date || ''} • ${batch.siteName || batch.site_id}${batch.operator ? ' • ' + batch.operator : ''}`;
-      document.getElementById('batch-modal-title').textContent = `Tabella Importata (${batch.appliedCount}/${batch.totalCount} righe applicate)`;
-      const thead = document.getElementById('batch-modal-head');
-      const tbody = document.getElementById('batch-modal-body');
-
-      const allHeaders = [];
-      (batch.rows || []).forEach(r => {
-        if (r.rawRow && typeof r.rawRow === 'object') {
-          Object.keys(r.rawRow).forEach(k => { if (!allHeaders.includes(k)) allHeaders.push(k); });
-        }
-      });
-
-      if (allHeaders.length) {
-        thead.innerHTML = `<tr><th class="px-3 py-2 whitespace-nowrap">Riga #</th><th class="px-3 py-2 whitespace-nowrap">Stato</th>${allHeaders.map(h => `<th class="px-3 py-2 whitespace-nowrap">${escapeHtml(h)}</th>`).join('')}</tr>`;
-        tbody.innerHTML = (batch.rows || []).map(r => `
-          <tr class="${r.matched ? 'hover:bg-emerald-50/40' : 'bg-rose-50 text-rose-900'}">
-            <td class="px-3 py-2 whitespace-nowrap font-mono font-bold text-slate-500">#${r.lineNum}</td>
-            <td class="px-3 py-2 whitespace-nowrap font-black text-[10px]">${r.matched ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">OK</span>' : '<span class="px-2 py-0.5 rounded bg-rose-200 text-rose-900">NON IN MAPPA</span>'}</td>
-            ${allHeaders.map(h => `<td class="px-3 py-2 whitespace-nowrap">${escapeHtml((r.rawRow && r.rawRow[h]) || '')}</td>`).join('')}
-          </tr>
         `).join('');
-      } else {
-        thead.innerHTML = `<tr><th class="px-3 py-2">Riga #</th><th class="px-3 py-2">Stato</th><th class="px-3 py-2">Arnia</th><th class="px-3 py-2">Operazione</th><th class="px-3 py-2">Note</th></tr>`;
-        tbody.innerHTML = (batch.rows || []).map(r => `
-          <tr class="${r.matched ? 'hover:bg-emerald-50/40' : 'bg-rose-50 text-rose-900'}">
-            <td class="px-3 py-2 font-mono font-bold text-slate-500">#${r.lineNum}</td>
-            <td class="px-3 py-2 font-black text-[10px]">${r.matched ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">OK</span>' : '<span class="px-2 py-0.5 rounded bg-rose-200 text-rose-900">NON IN MAPPA</span>'}</td>
-            <td class="px-3 py-2 font-black">${escapeHtml(r.hive_id)}</td>
-            <td class="px-3 py-2">${escapeHtml(r.operation)}</td>
-            <td class="px-3 py-2">${escapeHtml(r.note)}</td>
-          </tr>
-        `).join('');
-      }
-
-      document.getElementById('modal-report-batch').classList.remove('hidden');
-    }
-
-    function closeReportBatchModal() {
-      document.getElementById('modal-report-batch').classList.add('hidden');
-    }
-
-    function getEffectiveViewMode(site) {
-      if (viewMode === 'strip' || viewMode === 'grid') return viewMode;
-      return site.rows === 1 ? 'strip' : 'grid';
-    }
-
-    function formatCoord(row, col) {
-      return `F${row}-P${String(col).padStart(2, '0')}`;
-    }
-
-    function slugify(str) {
-      return str.toLowerCase().trim()
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_+|_+$/g, '') || 'sito_' + Date.now();
-    }
-
-    function escapeHtml(str) {
-      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-
-    function formatCompactHiveId(hiveId, type) {
-      const id = String(hiveId || '').trim();
-      if (type === 'Sciame') {
-        const cleaned = id.replace(/^sciame\s*/i, '').trim();
-        if (cleaned) return cleaned;
-      }
-      return id;
-    }
-
-    function cellMatchesSearch(r, c, hive, rawQuery, siteRows) {
-      const q = rawQuery.trim().toLowerCase();
-      if (!q) return { matched: false, exact: false };
-      const coordFull = formatCoord(r, c).toLowerCase();
-      const coordShort = `p${String(c).padStart(2, '0')}`.toLowerCase();
-      const coordNoPad = `p${c}`.toLowerCase();
-      const rowCode = `f${r}`.toLowerCase();
-      const rowNoPad = `f${r}-p${c}`.toLowerCase();
-      if (q === coordFull || q === rowNoPad || (siteRows === 1 && (q === coordShort || q === coordNoPad))) return { matched: true, exact: true };
-      const hiveId = hive ? (hive.hive_id || '').toLowerCase() : '';
-      if (hiveId && q === hiveId) return { matched: true, exact: true };
-      if (coordFull.includes(q) || coordShort.includes(q) || rowNoPad.includes(q) || q === rowCode) return { matched: true, exact: false };
-      if (hive) {
-        if (hiveId.includes(q) || (hive.type || '').toLowerCase().includes(q) || (hive.note || '').toLowerCase().includes(q)) return { matched: true, exact: false };
-      }
-      return { matched: false, exact: false };
-    }
-
-    function scrollToCell(r, c, openModal = false) {
-      const el = document.getElementById(`cell-${r}-${c}`);
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
-      if (openModal) setTimeout(() => openCellModal(r, c), 260);
-    }
-
-    function renderMappeAll() {
-      renderSiteSelector();
-      renderControls();
-      renderGrid();
-      renderMoveBanner();
-    }
-
-    function renderSiteSelector() {
-      const select = document.getElementById('site-select');
-      select.innerHTML = '';
-      Object.values(state.sites).forEach(site => {
-        const opt = document.createElement('option');
-        opt.value = site.site_id;
-        opt.textContent = site.name;
-        if (site.site_id === state.activeSiteId) opt.selected = true;
-        select.appendChild(opt);
       });
     }
 
@@ -2105,7 +2199,6 @@
       }
       saveState();
       renderMappeAll();
-      showToast(`Arnia "${hiveId}" censita in ${site.name} (${formatCoord(targetRow, targetCol)})`);
     }
 
     function openImputeModal(rowIdx) {
@@ -2303,6 +2396,7 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       updateAdminUi();
+      syncTasksFromImportedSheets(false);
       renderDashboard();
       renderArnie();
       renderMappeAll();
