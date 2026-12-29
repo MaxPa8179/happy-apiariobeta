@@ -126,11 +126,6 @@
           <div id="dash-apiari" class="space-y-2"></div>
         </div>
       </div>
-
-      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-        <h2 class="text-sm font-black text-slate-800 mb-3">Avvisi Sgabbio Regine</h2>
-        <div id="dash-alerts" class="space-y-2 text-xs text-slate-600"></div>
-      </div>
     </section>
 
     <!-- SEZIONE ARNIE -->
@@ -165,13 +160,13 @@
           <select id="site-select" class="bg-slate-800 text-white text-sm font-bold rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-400 flex-1 min-w-[160px]"></select>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-          <button id="btn-new-site" type="button" class="px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 text-xs sm:text-sm font-extrabold transition shadow-sm flex items-center gap-1.5 shrink-0">
+          <button id="btn-new-site" type="button" class="hidden px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 text-xs sm:text-sm font-extrabold transition shadow-sm flex items-center gap-1.5 shrink-0">
             <span>+</span> Nuova Postazione
           </button>
-          <button id="btn-import-table" type="button" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-extrabold transition shadow-sm flex items-center gap-1.5 shrink-0">
+          <button id="btn-import-table" type="button" class="hidden px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white text-xs sm:text-sm font-extrabold transition shadow-sm flex items-center gap-1.5 shrink-0">
             Importa
           </button>
-          <button id="btn-export-desktop" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs sm:text-sm font-bold border border-slate-700 transition flex items-center gap-1.5 shrink-0">
+          <button id="btn-export-desktop" type="button" class="hidden px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 text-xs sm:text-sm font-bold border border-slate-700 transition flex items-center gap-1.5 shrink-0">
             Esporta JSON
           </button>
         </div>
@@ -389,6 +384,9 @@
           <button type="button" onclick="syncTasksFromImportedSheets(true)" class="px-3 py-1.5 rounded-xl text-xs font-black bg-slate-900 hover:bg-slate-800 text-amber-300 transition">
             ↻ Ri-aggancia schede
           </button>
+          <button type="button" onclick="exportTasksPdf()" class="px-3 py-1.5 rounded-xl text-xs font-black bg-amber-400 hover:bg-amber-300 text-slate-950 transition shadow-sm">
+            📄 Esporta PDF
+          </button>
           <span id="task-readonly-badge" class="hidden px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 border border-slate-300 text-[11px] font-extrabold">
             👁️ Sola lettura (Operatore)
           </span>
@@ -488,30 +486,29 @@
       </div>
       <div class="p-5 overflow-y-auto flex flex-col gap-4">
         <form id="hive-form" class="flex flex-col gap-3">
-          <div class="grid grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label for="form-hive-id" class="block text-xs font-extrabold uppercase text-slate-700 mb-1">Codice Arnia</label>
-              <input id="form-hive-id" type="text" required placeholder="ARN-014"
-                class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-extrabold uppercase focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <label for="form-hive-id" class="block text-[10px] font-extrabold uppercase text-slate-600 mb-0.5">Codice / N° Arnia</label>
+              <input id="form-hive-id" type="text" required placeholder="Es: 42 o Sciame 12"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-400" />
             </div>
             <div>
-              <label for="form-hive-type" class="block text-xs font-extrabold uppercase text-slate-700 mb-1">Tipo Arnia</label>
-              <select id="form-hive-type" class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-extrabold bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
-                <option value="Cubica">Cubica</option>
-                <option value="Portichetto">Portichetto</option>
-                <option value="Sciame">Sciame</option>
+              <label for="form-hive-type" class="block text-[10px] font-extrabold uppercase text-slate-600 mb-0.5">Tipologia</label>
+              <select id="form-hive-type"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-400">
+                <option value="Portichetto">Portichetto (STD)</option>
+                <option value="Cubica">Cubica (CUB)</option>
+                <option value="Sciame">Sciame / Polistirolo (SC)</option>
               </select>
             </div>
           </div>
           <div>
-            <label for="form-note" class="block text-xs font-extrabold uppercase text-slate-700 mb-1">Note brevi</label>
-            <textarea id="form-note" rows="2" placeholder="Es: bancale sx, regina 2025, melario pieno..."
-              class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500 resize-none"></textarea>
+            <label for="form-note" class="block text-[10px] font-extrabold uppercase text-slate-600 mb-0.5">Note</label>
+            <textarea id="form-note" rows="2" placeholder="Note visita, scorte, trattamenti..."
+              class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-400"></textarea>
           </div>
-          <!-- Indicatori / Simboli stato arnia (Admin) -->
           <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2.5">
-            <p class="text-[11px] font-extrabold uppercase text-slate-600">Simboli &amp; Indicatori Stato</p>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-bold text-slate-800">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs font-bold text-slate-800">
               <label class="flex items-center gap-1.5 cursor-pointer bg-white border border-slate-200 rounded-lg px-2 py-1.5">
                 <input id="form-flag-alert" type="checkbox" class="w-4 h-4 accent-rose-600 rounded" />
                 <span>⚠️ Alert</span>
@@ -524,8 +521,12 @@
                 <input id="form-flag-ingabbiata" type="checkbox" class="w-4 h-4 accent-slate-800 rounded" />
                 <span>🔒 Ingabbiata</span>
               </label>
+              <label class="flex items-center gap-1.5 cursor-pointer bg-white border border-slate-200 rounded-lg px-2 py-1.5">
+                <input id="form-flag-blocco" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded" />
+                <span>⏸️ In blocco</span>
+              </label>
             </div>
-            <div class="grid grid-cols-2 gap-2.5">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div>
                 <label for="form-melari" class="block text-[10px] font-extrabold uppercase text-slate-600 mb-0.5">📦 N° Melari</label>
                 <input id="form-melari" type="number" min="0" max="10" value="0"
@@ -535,6 +536,23 @@
                 <label for="form-kg" class="block text-[10px] font-extrabold uppercase text-slate-600 mb-0.5">🍯 Miele (kg)</label>
                 <input id="form-kg" type="number" min="0" step="0.5" value="0"
                   class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              </div>
+              <div>
+                <label for="form-queen-year" class="block text-[10px] font-extrabold uppercase text-slate-600 mb-0.5">📅 Anno regina</label>
+                <input id="form-queen-year" type="number" min="2015" max="2035" placeholder="2025" onchange="syncQueenColorFromYear()"
+                  class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-400" />
+              </div>
+              <div>
+                <label for="form-queen-color" class="block text-[10px] font-extrabold uppercase text-slate-600 mb-0.5">🎨 Colore regina</label>
+                <select id="form-queen-color"
+                  class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-400">
+                  <option value="">—</option>
+                  <option value="bianco">Bianco (1/6)</option>
+                  <option value="giallo">Giallo (2/7)</option>
+                  <option value="rosso">Rosso (3/8)</option>
+                  <option value="verde">Verde (4/9)</option>
+                  <option value="blu">Blu (5/0)</option>
+                </select>
               </div>
             </div>
           </div>
@@ -696,6 +714,31 @@
           <button id="btn-confirm-cancel" type="button" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">Annulla</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- MODALE LINK GOOGLE MAPS -->
+  <div id="modal-maps-url" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="modal-anim bg-white rounded-2xl shadow-2xl border border-slate-300 w-full max-w-sm overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <span id="maps-modal-site-name" class="text-[11px] font-bold text-amber-400"></span>
+          <h3 class="text-sm font-black leading-tight">Link Google Maps</h3>
+        </div>
+        <button type="button" onclick="closeMapsUrlModal()" class="text-slate-300 hover:text-white text-2xl font-bold leading-none">&times;</button>
+      </div>
+      <form onsubmit="saveSiteMapsUrl(event)" class="p-5 space-y-3">
+        <div>
+          <label for="maps-url-input" class="block text-[11px] font-extrabold uppercase text-slate-600 mb-1">URL posizione Google Maps</label>
+          <input id="maps-url-input" type="text" placeholder="https://maps.google.com/..."
+            class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-300 bg-slate-50 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-amber-400 focus:bg-white transition" />
+          <p class="text-[10px] font-semibold text-slate-500 mt-1">Lascia vuoto e salva per rimuovere il link.</p>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="closeMapsUrlModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">Annulla</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-black">Salva link</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1102,25 +1145,81 @@
     function normalizeHiveFlags(flags, contextText = '') {
       const f = (flags && typeof flags === 'object') ? flags : {};
       const detected = detectFlagsFromText(contextText);
+      const queenYear = f.queenYear ? parseInt(f.queenYear, 10) : (detected.queenYear || null);
+      const queenColor = normalizeQueenColor(f.queenColor || detected.queenColor || getQueenColorByYear(queenYear));
       return {
         alert: Boolean(f.alert || detected.alert),
         celle: Boolean(f.celle || detected.celle),
         ingabbiata: Boolean(f.ingabbiata || detected.ingabbiata),
+        blocco: Boolean(f.blocco || detected.blocco),
         melari: Math.max(0, parseInt(f.melari ?? detected.melari ?? 0, 10) || 0),
-        kg: Math.max(0, parseFloat(f.kg ?? detected.kg ?? 0) || 0)
+        kg: Math.max(0, parseFloat(f.kg ?? detected.kg ?? 0) || 0),
+        queenYear: Number.isFinite(queenYear) ? queenYear : null,
+        queenColor
       };
+    }
+
+    function getQueenColorByYear(year) {
+      const y = parseInt(year, 10);
+      if (!Number.isFinite(y)) return '';
+      const mod = ((y % 5) + 5) % 5;
+      if (mod === 1) return 'bianco'; // 2021, 2026
+      if (mod === 2) return 'giallo'; // 2022, 2027
+      if (mod === 3) return 'rosso';  // 2023, 2028
+      if (mod === 4) return 'verde';  // 2024, 2029
+      return 'blu';                   // 2025, 2030
+    }
+
+    function normalizeQueenColor(val) {
+      const v = String(val || '').trim().toLowerCase();
+      if (['bianco', 'white', 'bianca'].includes(v)) return 'bianco';
+      if (['giallo', 'yellow', 'gialla'].includes(v)) return 'giallo';
+      if (['rosso', 'red', 'rossa'].includes(v)) return 'rosso';
+      if (['verde', 'green'].includes(v)) return 'verde';
+      if (['blu', 'blue'].includes(v)) return 'blu';
+      return '';
+    }
+
+    function getQueenColorMeta(color) {
+      const map = {
+        bianco: { label: 'Bianco', dot: 'bg-white border-slate-400', badge: 'bg-slate-50 text-slate-900 border-slate-300' },
+        giallo: { label: 'Giallo', dot: 'bg-yellow-400 border-yellow-600', badge: 'bg-yellow-50 text-yellow-900 border-yellow-300' },
+        rosso:  { label: 'Rosso',  dot: 'bg-rose-600 border-rose-800',    badge: 'bg-rose-50 text-rose-900 border-rose-300' },
+        verde:  { label: 'Verde',  dot: 'bg-emerald-600 border-emerald-800', badge: 'bg-emerald-50 text-emerald-900 border-emerald-300' },
+        blu:    { label: 'Blu',    dot: 'bg-sky-600 border-sky-800',      badge: 'bg-sky-50 text-sky-900 border-sky-300' }
+      };
+      return map[color] || null;
+    }
+
+    function syncQueenColorFromYear() {
+      const yearInp = document.getElementById('form-queen-year');
+      const colorSel = document.getElementById('form-queen-color');
+      if (!yearInp || !colorSel) return;
+      const inferred = getQueenColorByYear(yearInp.value);
+      if (inferred && !colorSel.value) {
+        colorSel.value = inferred;
+      }
     }
 
     function detectFlagsFromText(text) {
       const t = String(text || '').toLowerCase();
       const melariMatch = t.match(/(\d+)\s*melar/);
       const kgMatch = t.match(/(\d+(?:[.,]\d+)?)\s*kg/);
+      const yearMatch = t.match(/\bregina\s*(?:del\s*)?(20\d{2})\b|\b(20\d{2})\b/);
+      let queenColor = '';
+      if (/\bregina\s*(?:verde|bianca|gialla|rossa|blu)\b/i.test(t)) {
+        const m = t.match(/\bregina\s*(verde|bianca|gialla|rossa|blu)\b/i);
+        queenColor = normalizeQueenColor(m ? m[1] : '');
+      }
       return {
-        alert: /\b(manca|mancante|orfana|bloccata|attenzione|alert|problema|urgente|in bilico)\b/i.test(t),
+        alert: /\b(manca|mancante|orfana|sgabbio|attenzione|alert|problema|urgente|in bilico)\b/i.test(t),
         celle: /\b(celle reali|cella reale|celle)\b/i.test(t),
-        ingabbiata: /\b(ingabbiat|blocco|in blocco)\b/i.test(t),
+        ingabbiata: /\b(ingabbiat|gabbia)\b/i.test(t),
+        blocco: /\b(blocco|in blocco|bloccata)\b/i.test(t),
         melari: melariMatch ? parseInt(melariMatch[1], 10) : 0,
-        kg: kgMatch ? parseFloat(kgMatch[1].replace(',', '.')) : 0
+        kg: kgMatch ? parseFloat(kgMatch[1].replace(',', '.')) : 0,
+        queenYear: yearMatch ? parseInt(yearMatch[1] || yearMatch[2], 10) : null,
+        queenColor
       };
     }
 
@@ -1129,8 +1228,15 @@
       if (flags.alert) parts.push('<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 text-[10px] font-black">⚠️</span>');
       if (flags.celle) parts.push('<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-black">👑</span>');
       if (flags.ingabbiata) parts.push('<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-900 border border-slate-400 text-[10px] font-black">🔒</span>');
+      if (flags.blocco) parts.push('<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-900 border border-indigo-300 text-[10px] font-black">⏸️ Blocco</span>');
       if (flags.melari > 0) parts.push(`<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-300 text-[10px] font-black">📦 ${flags.melari}</span>`);
       if (flags.kg > 0) parts.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-300 text-[10px] font-black">🍯 ${flags.kg}</span>`);
+      const qMeta = getQueenColorMeta(flags.queenColor);
+      if (qMeta || flags.queenYear) {
+        const label = [flags.queenYear || '', qMeta ? qMeta.label : ''].filter(Boolean).join(' ');
+        const dotHtml = qMeta ? `<span class="inline-block w-2 h-2 rounded-full border ${qMeta.dot}"></span>` : '👑';
+        parts.push(`<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-black ${qMeta ? qMeta.badge : 'bg-slate-100 text-slate-800 border-slate-300'}">${dotHtml}${escapeHtml(label)}</span>`);
+      }
       if (!parts.length) return '';
       return `<div class="flex flex-wrap gap-1 ${compact ? 'mt-1' : 'mt-1.5'}">${parts.join('')}</div>`;
     }
@@ -1146,15 +1252,37 @@
 
     function findMatchingPlacement(placements, hiveId) {
       if (!Array.isArray(placements) || !hiveId) return null;
-      const target = String(hiveId).trim().toLowerCase();
-      return placements.find(p => String(p.hive_id || '').trim().toLowerCase() === target) || null;
+      const normalizeCode = (val) => String(val || '')
+        .trim()
+        .toLowerCase()
+        .replace(/^(?:arnia|n[°o\.\s]*arnia|n°|n\.)\s*/i, '')
+        .replace(/^sc\s+/i, 'sciame ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const rawTarget = String(hiveId || '').trim().toLowerCase();
+      const target = normalizeCode(rawTarget);
+      if (!target) return null;
+
+      return placements.find(p => {
+        const rawCode = String(p.hive_id || '').trim().toLowerCase();
+        const code = normalizeCode(rawCode);
+        return rawCode === rawTarget || code === target || code === rawTarget || rawCode === target;
+      }) || null;
     }
 
     function getHiveHistory(siteId, hiveId) {
-      const target = String(hiveId || '').trim().toLowerCase();
+      const normalizeCode = (val) => String(val || '')
+        .trim()
+        .toLowerCase()
+        .replace(/^(?:arnia|n[°o\.\s]*arnia|n°|n\.)\s*/i, '')
+        .replace(/^sc\s+/i, 'sciame ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const target = normalizeCode(hiveId);
       return (state.reports || []).filter(r =>
         (!siteId || r.site_id === siteId) &&
-        String(r.hive_id || '').trim().toLowerCase() === target
+        normalizeCode(r.hive_id) === target
       );
     }
 
@@ -1213,6 +1341,9 @@
       document.getElementById('tab-btn-task')?.classList.remove('hidden');
       document.getElementById('report-batches-card')?.classList.toggle('hidden', !isUnlocked);
       document.getElementById('btn-reset-site')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('btn-new-site')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('btn-import-table')?.classList.toggle('hidden', !isUnlocked);
+      document.getElementById('btn-export-desktop')?.classList.toggle('hidden', !isUnlocked);
       const subtitle = document.getElementById('header-subtitle');
       if (subtitle) {
         subtitle.textContent = isUnlocked ? 'Gestione completa Admin • Arnie, Mappe, Report & Task' : 'Dashboard, Mappe & Task Apiari';
@@ -1317,7 +1448,9 @@
         });
 
         apiariRows.push({
+          siteId: site.site_id,
           name: site.name || site.site_id,
+          mapsUrl: site.mapsUrl || '',
           count: placements.length,
           caged: siteCaged,
           kg: siteKg
@@ -1352,49 +1485,61 @@
       if (apiariEl) {
         apiariEl.innerHTML = apiariRows.length
           ? apiariRows.map(a => `
-            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-              <span class="font-black text-slate-900">${escapeHtml(a.name)}</span>
-              <span class="font-bold text-slate-600">${a.count} arnie • ${a.caged} ingabbiate • ${a.kg} kg</span>
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex-wrap">
+              <div class="min-w-0">
+                <span class="font-black text-slate-900">${escapeHtml(a.name)}</span>
+                <span class="block text-[11px] font-bold text-slate-600">${a.count} arnie • ${a.caged} ingabbiate • ${a.kg} kg</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                ${a.mapsUrl
+                  ? `<a href="${escapeHtml(a.mapsUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-black transition">📍 Maps</a>`
+                  : `<span class="px-2 py-1 rounded-lg bg-slate-200/70 text-slate-500 text-[10px] font-bold">No Maps</span>`
+                }
+                ${isUnlocked
+                  ? `<button type="button" onclick="editSiteMapsUrl('${escapeHtml(a.siteId)}')" title="Imposta link Google Maps" class="px-2 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-300 text-[11px] font-black transition">${a.mapsUrl ? '✎' : '+ Link'}</button>`
+                  : ''
+                }
+              </div>
             </div>
           `).join('')
           : '<p class="text-xs text-slate-400">Nessun apiario configurato.</p>';
       }
+    }
 
-      const alertsEl = document.getElementById('dash-alerts');
-      if (alertsEl) {
-        const alerts = [];
-        sites.forEach(site => {
-          (site.placements || []).forEach(p => {
-            const histText = getHiveHistoryText(site.site_id, p.hive_id);
-            const flags = normalizeHiveFlags(p.flags, `${p.note || ''} ${histText}`);
-            if (flags.alert || /sgabb/i.test(`${p.note || ''} ${histText}`)) {
-              alerts.push({
-                siteId: site.site_id,
-                siteName: site.name,
-                hiveId: p.hive_id,
-                coord: formatCoord(p.row, p.col),
-                row: p.row,
-                col: p.col,
-                note: p.note || 'Attenzione / controllo sgabbio'
-              });
-            }
-          });
-        });
+    function editSiteMapsUrl(siteId) {
+      if (!isUnlocked) return;
+      const site = state.sites && state.sites[siteId];
+      if (!site) return;
+      pendingMapsSiteId = siteId;
+      const nameEl = document.getElementById('maps-modal-site-name');
+      const inp = document.getElementById('maps-url-input');
+      if (nameEl) nameEl.textContent = site.name || siteId;
+      if (inp) inp.value = site.mapsUrl || '';
+      document.getElementById('modal-maps-url')?.classList.remove('hidden');
+      setTimeout(() => inp?.focus(), 50);
+    }
 
-        alertsEl.innerHTML = alerts.length
-          ? alerts.slice(0, 12).map(a => `
-            <button type="button" onclick="openHiveSheet('${escapeHtml(a.siteId)}', '${escapeHtml(a.hiveId).replace(/'/g, "\\'")}', ${a.row}, ${a.col})"
-              class="w-full text-left flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 transition">
-              <div class="min-w-0">
-                <span class="font-black text-slate-900">${escapeHtml(a.hiveId)}</span>
-                <span class="text-slate-500 font-bold"> • ${escapeHtml(a.siteName)} (${a.coord})</span>
-                <p class="text-slate-700 font-semibold truncate">${escapeHtml(a.note)}</p>
-              </div>
-              <span class="text-[11px] font-black text-amber-900 shrink-0">Scheda ›</span>
-            </button>
-          `).join('')
-          : '<p class="text-slate-400">Nessun avviso attivo.</p>';
+    let pendingMapsSiteId = null;
+
+    function closeMapsUrlModal() {
+      pendingMapsSiteId = null;
+      document.getElementById('modal-maps-url')?.classList.add('hidden');
+    }
+
+    function saveSiteMapsUrl(e) {
+      e.preventDefault();
+      if (!isUnlocked || !pendingMapsSiteId) return;
+      const site = state.sites && state.sites[pendingMapsSiteId];
+      if (!site) return;
+      let val = (document.getElementById('maps-url-input')?.value || '').trim();
+      if (val && !/^https?:\/\//i.test(val)) {
+        val = 'https://' + val;
       }
+      site.mapsUrl = val;
+      saveState();
+      closeMapsUrlModal();
+      renderDashboard();
+      showToast(site.mapsUrl ? `Posizione Maps salvata per ${site.name}` : `Link Maps rimosso per ${site.name}`);
     }
 
     function setApiarioFilter(val) {
@@ -1449,7 +1594,18 @@
           const code = getHiveTypeCode(p.type);
           if (currentArniaFilter !== 'all' && code !== currentArniaFilter) return;
           const coord = formatCoord(p.row, p.col);
-          const histText = getHiveHistoryText(site.site_id, p.hive_id);
+          const history = getHiveHistory(site.site_id, p.hive_id);
+          const histText = history
+            .map(r => `${r.operation || ''} ${r.note || ''} ${r.rawRow ? Object.values(r.rawRow).join(' ') : ''}`)
+            .join(' ');
+          const allNotes = [
+            p.note || '',
+            ...history.map(r => {
+              const dt = r.date ? `[${r.date}] ` : '';
+              const nt = (r.note && r.note.trim() && r.note.trim() !== '—') ? r.note.trim() : (r.operation || '');
+              return nt ? `${dt}${nt}` : '';
+            })
+          ].filter(Boolean);
           const hay = `${p.hive_id} ${p.type || ''} ${p.note || ''} ${coord} ${site.name} ${histText}`.toLowerCase();
           if (q && !hay.includes(q)) return;
           rows.push({
@@ -1462,6 +1618,8 @@
             type: p.type || 'Portichetto',
             code,
             note: p.note || '',
+            allNotes,
+            historyCount: history.length,
             flags: normalizeHiveFlags(p.flags, `${p.note || ''} ${histText}`)
           });
         });
@@ -1475,37 +1633,37 @@
       }
 
       listEl.innerHTML = `
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
-              <thead>
-                <tr class="bg-slate-900 text-amber-300 text-[10px] uppercase tracking-wider">
-                  <th class="px-3 py-2.5">Arnia</th>
-                  <th class="px-3 py-2.5">Tipo</th>
-                  <th class="px-3 py-2.5">Apiario</th>
-                  <th class="px-3 py-2.5">Pos.</th>
-                  <th class="px-3 py-2.5">Stato</th>
-                  <th class="px-3 py-2.5">Note</th>
-                  <th class="px-3 py-2.5 text-right">Scheda</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${rows.map(r => `
-                  <tr class="hover:bg-amber-50/50">
-                    <td class="px-3 py-2.5 font-black text-slate-900 whitespace-nowrap">${escapeHtml(r.hiveId)}</td>
-                    <td class="px-3 py-2.5 whitespace-nowrap"><span class="px-2 py-0.5 rounded border text-[10px] font-black ${getHiveStyle(r.type).badge}">${escapeHtml(r.code)}</span></td>
-                    <td class="px-3 py-2.5 font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(r.siteName)}</td>
-                    <td class="px-3 py-2.5 font-mono text-slate-500 whitespace-nowrap">${r.coord}</td>
-                    <td class="px-3 py-2.5">${renderHiveFlagsHtml(r.flags, true) || '<span class="text-slate-400">—</span>'}</td>
-                    <td class="px-3 py-2.5 text-slate-600 max-w-xs truncate" title="${escapeHtml(r.note)}">${escapeHtml(r.note || '—')}</td>
-                    <td class="px-3 py-2.5 text-right whitespace-nowrap">
-                      <button type="button" onclick="openHiveSheet('${escapeHtml(r.siteId)}', '${escapeHtml(r.hiveId).replace(/'/g, "\\'")}', ${r.row}, ${r.col})" class="px-2.5 py-1 rounded-lg bg-slate-900 text-amber-300 text-[10px] font-black">Apri</button>
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
+        <div class="grid gap-3 md:grid-cols-2">
+          ${rows.map(r => {
+            const hs = getHiveStyle(r.type);
+            const previewNotes = r.allNotes.slice(0, 3);
+            const extraCount = Math.max(0, r.allNotes.length - previewNotes.length);
+            return `
+              <div class="bg-white rounded-2xl border-2 border-slate-200 border-l-[6px] ${hs.accent} shadow-sm p-4 flex flex-col gap-2.5 hover:border-amber-400 transition">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h3 class="text-sm font-black text-slate-950">${escapeHtml(r.hiveId)}</h3>
+                      <span class="px-2 py-0.5 rounded-md border text-[10px] font-black ${hs.badge}">${escapeHtml(r.type)}</span>
+                      <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-mono text-[10px] font-bold">${escapeHtml(r.siteName)} • ${r.coord}</span>
+                    </div>
+                    ${renderHiveFlagsHtml(r.flags, true)}
+                  </div>
+                  <button type="button" onclick="openHiveSheet('${escapeHtml(r.siteId)}', '${escapeHtml(r.hiveId).replace(/'/g, "\\'")}', ${r.row}, ${r.col})"
+                    class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 text-[11px] font-black shrink-0 transition">
+                    Scheda${r.historyCount ? ` (${r.historyCount})` : ''}
+                  </button>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1">
+                  ${previewNotes.length
+                    ? previewNotes.map(n => `<p class="text-[11px] text-slate-700 font-medium leading-snug">• ${escapeHtml(n)}</p>`).join('') +
+                      (extraCount > 0 ? `<p class="text-[10px] font-black text-amber-700 pt-0.5">+ altre ${extraCount} note in scheda</p>` : '')
+                    : '<p class="text-[11px] text-slate-400 italic">Nessuna nota registrata.</p>'
+                  }
+                </div>
+              </div>
+            `;
+          }).join('')}
         </div>
       `;
     }
@@ -1609,25 +1767,42 @@
 
       const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
       const parsed = [];
+      let headerMap = null;
       lines.forEach((line, idx) => {
         if (line.startsWith('|') && (line.includes('---') || /codice arnia/i.test(line))) return;
         const cells = line.startsWith('|')
           ? line.replace(/^\||\|$/g, '').split('|').map(c => c.trim())
           : line.split(/[,\t;]/).map(c => c.replace(/^"|"$/g, '').trim());
-        if (idx === 0 && cells.some(c => /codice_arnia|codice arnia|n[°o\.\s]*arnia/i.test(c))) return;
-        const hiveId = cells.find(c => c && c !== '—' && !/^\d{4}-\d{2}-\d{2}$/.test(c) && !/^(inizio|fine)\s/i.test(c)) || '';
+        const lowerCells = cells.map(c => c.toLowerCase());
+        if (idx === 0 && lowerCells.some(c => c.includes('codice_arnia') || c.includes('codice arnia') || /n[°o\.\s]*arnia/i.test(c))) {
+          headerMap = {
+            date: lowerCells.findIndex(c => c === 'data' || c.includes('data')),
+            operator: lowerCells.findIndex(c => c.includes('operatore')),
+            operation: lowerCells.findIndex(c => c.includes('operazione') || c.includes('tipo_op')),
+            hive: lowerCells.findIndex(c => c.includes('codice_arnia') || c.includes('codice arnia') || /n[°o\.\s]*arnia/i.test(c)),
+            note: lowerCells.findIndex(c => c.includes('note') || c.includes('varie') || c.includes('intervent'))
+          };
+          return;
+        }
+        const hiveId = (headerMap && headerMap.hive >= 0)
+          ? (cells[headerMap.hive] || '').trim()
+          : (cells.find(c => c && c !== '—' && !/^\d{4}-\d{2}-\d{2}$/.test(c) && !/^(inizio|fine)\s/i.test(c)) || '');
         if (!hiveId) return;
         const matched = site ? findMatchingPlacement(site.placements, hiveId) : null;
+        const rowDate = (headerMap && headerMap.date >= 0 && cells[headerMap.date]) ? cells[headerMap.date] : (/^\d{4}-\d{2}-\d{2}$/.test(cells[0] || '') ? cells[0] : defaultDate);
+        const rowOp = (headerMap && headerMap.operator >= 0 && cells[headerMap.operator]) ? cells[headerMap.operator] : (defaultOp || 'Operatore');
+        const rowOperation = (headerMap && headerMap.operation >= 0 && cells[headerMap.operation]) ? cells[headerMap.operation] : (cells[3] || cells[1] || 'Controllo');
+        const rowNote = (headerMap && headerMap.note >= 0) ? (cells[headerMap.note] || '') : (cells[cells.length - 1] || '');
         parsed.push({
           lineNum: idx + 1,
           site_id: siteId,
           matched: !!matched,
           matchedHiveId: matched ? matched.hive_id : '',
-          date: /^\d{4}-\d{2}-\d{2}$/.test(cells[0] || '') ? cells[0] : defaultDate,
-          operator: defaultOp || 'Operatore',
-          operation: cells[3] || cells[1] || 'Controllo',
+          date: rowDate,
+          operator: rowOp,
+          operation: rowOperation,
           hive_id: hiveId,
-          note: cells[cells.length - 1] || '',
+          note: rowNote,
           rawLine: line
         });
       });
@@ -1738,12 +1913,48 @@
 
     function openHiveSheet(siteId, hiveId, row, col) {
       const site = state.sites[siteId] || getActiveSite();
+      const placement = (site.placements || []).find(p => p.row === row && p.col === col) || findMatchingPlacement(site.placements, hiveId);
       const history = getHiveHistory(site.site_id, hiveId);
+      const histText = history.map(r => `${r.operation || ''} ${r.note || ''} ${r.rawRow ? Object.values(r.rawRow).join(' ') : ''}`).join(' ');
+      const flags = normalizeHiveFlags(placement ? placement.flags : null, `${placement?.note || ''} ${histText}`);
+
       document.getElementById('sheet-hive-meta').textContent = `${site.name} • F${row}-P${String(col).padStart(2, '0')}`;
       document.getElementById('sheet-hive-title').textContent = `Scheda Arnia ${hiveId}`;
-      document.getElementById('sheet-hive-body').innerHTML = history.length
-        ? history.map(h => `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1"><div class="flex justify-between font-black text-slate-900"><span>${escapeHtml(h.operation || 'Visita')}</span><span class="text-slate-400 font-mono">${escapeHtml(h.date || '')}</span></div><p class="text-slate-700">${escapeHtml(h.note || '—')}</p></div>`).join('')
+
+      const headerBlock = `
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-black text-slate-900">Riepilogo attuale</span>
+            <span class="px-2 py-0.5 rounded bg-white border border-amber-300 text-[10px] font-black text-slate-800">${escapeHtml(placement?.type || 'Arnia')}</span>
+          </div>
+          ${renderHiveFlagsHtml(flags, false)}
+          <p class="text-slate-700 font-semibold">${placement?.note ? escapeHtml(placement.note) : '<span class="text-slate-400 italic">Nessuna nota fissa sulla mappa.</span>'}</p>
+        </div>
+      `;
+
+      const historyBlock = history.length
+        ? history.slice().reverse().map(h => {
+            const rawDetails = h.rawRow && typeof h.rawRow === 'object'
+              ? Object.entries(h.rawRow)
+                  .filter(([, v]) => v && String(v).trim() && String(v).trim() !== '—')
+                  .map(([k, v]) => `<div><span class="font-black text-slate-600">${escapeHtml(k)}:</span> <span class="text-slate-800">${escapeHtml(v)}</span></div>`)
+                  .join('')
+              : '';
+            return `
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                <div class="flex justify-between font-black text-slate-900">
+                  <span>${escapeHtml(h.operation || 'Visita')}</span>
+                  <span class="text-slate-400 font-mono">${escapeHtml(h.date || '')}</span>
+                </div>
+                ${h.note ? `<p class="text-slate-800 font-semibold">${escapeHtml(h.note)}</p>` : ''}
+                ${rawDetails ? `<div class="pt-1.5 border-t border-slate-200 grid gap-0.5 text-[11px]">${rawDetails}</div>` : ''}
+                ${h.operator ? `<p class="text-[10px] font-bold text-slate-400">Operatore: ${escapeHtml(h.operator)}</p>` : ''}
+              </div>
+            `;
+          }).join('')
         : '<p class="text-slate-400 text-center py-4">Nessuna visita registrata per questa arnia.</p>';
+
+      document.getElementById('sheet-hive-body').innerHTML = headerBlock + historyBlock;
       document.getElementById('modal-hive-sheet')?.classList.remove('hidden');
     }
 
@@ -1908,6 +2119,109 @@
       saveState();
       renderTaskModule();
       showToast('Task rimosso');
+    }
+
+    function exportTasksPdf() {
+      const siteVal = document.getElementById('task-site-filter')?.value || 'all';
+      const statusVal = document.getElementById('task-status-filter')?.value || 'open';
+      const siteLabel = siteVal === 'all'
+        ? 'Tutti gli apiari'
+        : (state.sites[siteVal]?.name || siteVal);
+      const statusLabel = statusVal === 'open' ? 'Da fare' : (statusVal === 'done' ? 'Completati' : 'Tutti');
+
+      const filtered = (state.tasks || []).filter(t => {
+        if (siteVal !== 'all' && t.site_id !== siteVal) return false;
+        if (statusVal === 'open' && t.done) return false;
+        if (statusVal === 'done' && !t.done) return false;
+        return true;
+      });
+
+      const groups = { alta: [], media: [], bassa: [] };
+      filtered.forEach(t => {
+        const p = groups[t.priority] ? t.priority : 'bassa';
+        groups[p].push(t);
+      });
+
+      const sectionHtml = (label, color, items) => {
+        if (!items.length) {
+          return `<div class="sec"><h2 style="color:${color};border-color:${color};">${label} (0)</h2><p class="empty">Nessun task.</p></div>`;
+        }
+        return `
+          <div class="sec">
+            <h2 style="color:${color};border-color:${color};">${label} (${items.length})</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:28px;">✓</th>
+                  <th style="width:120px;">Arnia / Posizione</th>
+                  <th>Task / Note</th>
+                  <th style="width:85px;">Data</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${items.map(t => `
+                  <tr>
+                    <td style="text-align:center;">${t.done ? '☑' : '☐'}</td>
+                    <td><strong>${escapeHtml(t.hive_id)}</strong><br><span class="muted">${escapeHtml(t.siteName || t.site_id)} • ${escapeHtml(t.coord || '')}</span></td>
+                    <td><div class="title">${escapeHtml(t.title)}</div>${t.detail ? `<div class="detail">${escapeHtml(t.detail)}</div>` : ''}</td>
+                    <td class="muted">${escapeHtml(t.date || '')}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      };
+
+      const today = new Date().toLocaleDateString('it-IT');
+      const win = window.open('', '_blank');
+      if (!win) {
+        showToast('Abilita i popup per esportare il PDF');
+        return;
+      }
+
+      win.document.write(`<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <title>Task Apiari - ${escapeHtml(siteLabel)}</title>
+  <style>
+    body { font-family: Arial, sans-serif; color: #0f172a; margin: 20px; font-size: 12px; }
+    header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 8px; margin-bottom: 16px; }
+    h1 { margin: 0; font-size: 18px; }
+    .meta { color: #475569; font-size: 11px; margin-top: 3px; }
+    .sec { margin-bottom: 18px; page-break-inside: avoid; }
+    h2 { font-size: 13px; text-transform: uppercase; border-left: 4px solid; padding-left: 8px; margin: 0 0 8px 0; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: top; text-align: left; }
+    th { background: #f1f5f9; font-size: 10px; text-transform: uppercase; color: #334155; }
+    .muted { color: #64748b; font-size: 10px; }
+    .title { font-weight: bold; }
+    .detail { color: #475569; font-size: 10px; margin-top: 2px; }
+    .empty { color: #94a3b8; font-style: italic; margin: 0; }
+    .no-print { margin-bottom: 12px; text-align: right; }
+    .no-print button { padding: 6px 12px; background: #0f172a; color: #fbbf24; border: 0; border-radius: 6px; font-weight: bold; cursor: pointer; }
+    @media print { .no-print { display: none; } body { margin: 10mm; } }
+  </style>
+</head>
+<body>
+  <div class="no-print">
+    <button onclick="window.print()">Stampa / Salva come PDF</button>
+  </div>
+  <header>
+    <div>
+      <h1>hAppy Apiario — Elenco Task</h1>
+      <div class="meta">Apiario: <strong>${escapeHtml(siteLabel)}</strong> • Stato: <strong>${escapeHtml(statusLabel)}</strong> • Totale: <strong>${filtered.length}</strong></div>
+    </div>
+    <div class="meta">Generato il ${escapeHtml(today)}</div>
+  </header>
+  ${sectionHtml('🔴 Priorità Alta', '#e11d48', groups.alta)}
+  ${sectionHtml('🟡 Priorità Media', '#b45309', groups.media)}
+  ${sectionHtml('🔵 Priorità Bassa', '#0284c7', groups.bassa)}
+  <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 250); };<\/script>
+</body>
+</html>`);
+      win.document.close();
     }
 
     function renderTaskModule() {
@@ -2336,22 +2650,35 @@
       const hive = (site.placements || []).find(p => p.row === row && p.col === col) || null;
       const coord = site.rows === 1 ? `P${String(col).padStart(2, '0')}` : formatCoord(row, col);
 
+      const idEl = document.getElementById('form-hive-id');
+      const typeEl = document.getElementById('form-hive-type');
+      const noteEl = document.getElementById('form-note');
+      if (!idEl || !typeEl || !noteEl) {
+        showToast('Errore: campi modale non trovati');
+        return;
+      }
+
       document.getElementById('modal-coord').textContent = `${site.name} • ${coord}`;
       document.getElementById('modal-title').textContent = hive ? `Modifica ${hive.hive_id}` : 'Assegna Posto';
-      document.getElementById('form-hive-id').value = hive ? hive.hive_id : '';
-      document.getElementById('form-hive-type').value = hive ? normalizeHiveType(hive.type) : 'Cubica';
-      document.getElementById('form-note').value = hive ? (hive.note || '') : '';
+      idEl.value = hive ? hive.hive_id : '';
+      typeEl.value = hive ? normalizeHiveType(hive.type) : 'Cubica';
+      noteEl.value = hive ? (hive.note || '') : '';
 
       const flags = normalizeHiveFlags(hive ? hive.flags : null, hive ? `${hive.note || ''} ${getHiveHistoryText(site.site_id, hive.hive_id)}` : '');
       document.getElementById('form-flag-alert').checked = !!flags.alert;
       document.getElementById('form-flag-celle').checked = !!flags.celle;
       document.getElementById('form-flag-ingabbiata').checked = !!flags.ingabbiata;
+      document.getElementById('form-flag-blocco').checked = !!flags.blocco;
       document.getElementById('form-melari').value = flags.melari || 0;
       document.getElementById('form-kg').value = flags.kg || 0;
+      document.getElementById('form-queen-year').value = flags.queenYear || '';
+      document.getElementById('form-queen-color').value = flags.queenColor || '';
 
-      document.getElementById('modal-occupied-actions')?.classList.toggle('hidden', !hive);
+      const actionsEl = document.getElementById('modal-occupied-actions');
+      if (actionsEl) actionsEl.classList.toggle('hidden', !hive);
+
       document.getElementById('cell-modal')?.classList.remove('hidden');
-      document.getElementById('form-hive-id')?.focus();
+      idEl.focus();
     }
 
     function closeCellModal() {
@@ -2435,8 +2762,11 @@
             alert: document.getElementById('form-flag-alert').checked,
             celle: document.getElementById('form-flag-celle').checked,
             ingabbiata: document.getElementById('form-flag-ingabbiata').checked,
+            blocco: document.getElementById('form-flag-blocco').checked,
             melari: Math.max(0, parseInt(document.getElementById('form-melari').value, 10) || 0),
-            kg: Math.max(0, parseFloat(document.getElementById('form-kg').value) || 0)
+            kg: Math.max(0, parseFloat(document.getElementById('form-kg').value) || 0),
+            queenYear: parseInt(document.getElementById('form-queen-year').value, 10) || null,
+            queenColor: normalizeQueenColor(document.getElementById('form-queen-color').value)
           }
         };
         const idx = site.placements.findIndex(p => p.row === selectedCell.row && p.col === selectedCell.col);
